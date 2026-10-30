@@ -1,0 +1,58 @@
+import { type SQLiteDatabase } from 'expo-sqlite';
+
+type Migration = { version: number; sql: string };
+
+// Setiap perubahan skema = satu migrasi baru di bawah. Jangan edit yang lama.
+const migrations: Migration[] = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE wallets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('cash', 'bank', 'ewallet')),
+        initial_balance INTEGER NOT NULL DEFAULT 0,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+        icon TEXT NOT NULL DEFAULT 'pricetag-outline',
+        is_default INTEGER NOT NULL DEFAULT 0,
+        is_archived INTEGER NOT NULL DEFAULT 0
+      );
+
+      INSERT INTO categories (name, type, icon, is_default) VALUES
+        ('Gaji', 'income', 'cash-outline', 1),
+        ('Bonus', 'income', 'gift-outline', 1),
+        ('Lainnya', 'income', 'add-circle-outline', 1),
+        ('Makanan', 'expense', 'restaurant-outline', 1),
+        ('Transportasi', 'expense', 'bus-outline', 1),
+        ('Belanja', 'expense', 'cart-outline', 1),
+        ('Tagihan', 'expense', 'receipt-outline', 1),
+        ('Hiburan', 'expense', 'game-controller-outline', 1),
+        ('Lainnya', 'expense', 'ellipsis-horizontal-outline', 1);
+    `,
+  },
+];
+
+export async function migrateDbIfNeeded(db: SQLiteDatabase) {
+  await db.execAsync('PRAGMA journal_mode = WAL;');
+  await db.execAsync('PRAGMA foreign_keys = ON;');
+
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const current = row?.user_version ?? 0;
+
+  for (const m of migrations) {
+    if (m.version > current) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(m.sql);
+        await db.execAsync(`PRAGMA user_version = ${m.version}`);
+      });
+    }
+  }
+}

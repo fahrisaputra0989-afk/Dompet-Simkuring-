@@ -16,3 +16,9 @@ export async function getCategories(
     type
   );
 }
+
+export async function getAllCategories(db: SQLiteDatabase): Promise<Category[]> {
+  return db.getAllAsync<Category>(
+    'SELECT id, name, type, icon FROM categories WHERE is_archived = 0 ORDER BY type DESC, id'
+  );
+}

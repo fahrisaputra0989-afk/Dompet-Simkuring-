@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useColors } from '../theme/useColors';
 import BudgetSummaryCard from '../components/BudgetSummaryCard';
+import SavingsSummaryCard from '../components/SavingsSummaryCard';
 import { formatRupiah } from '../utils/format';
 import { monthPrefix, monthLabel } from '../utils/date';
 import { getWallets } from '../db/walletRepo';
@@ -82,6 +83,7 @@ export default function BerandaScreen() {
       </View>
 
       <BudgetSummaryCard />
+      <SavingsSummaryCard />
 
       <Pressable
         onPress={() => navigation.navigate('Transaksi' as never)}

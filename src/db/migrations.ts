@@ -1,5 +1,6 @@
 import { type SQLiteDatabase } from 'expo-sqlite';
 import { v2 } from './v2';
+import { v3 } from './v3';
 
 type Migration = { version: number; sql: string };
 
@@ -40,6 +41,7 @@ const migrations: Migration[] = [
     `,
   },
   { version: 2, sql: v2 },
+  { version: 3, sql: v3 },
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {

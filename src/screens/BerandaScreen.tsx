@@ -3,6 +3,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useColors } from '../theme/useColors';
+import BudgetSummaryCard from '../components/BudgetSummaryCard';
 import { formatRupiah } from '../utils/format';
 import { monthPrefix, monthLabel } from '../utils/date';
 import { getWallets } from '../db/walletRepo';
@@ -79,6 +80,8 @@ export default function BerandaScreen() {
           {formatRupiah(selisih)}
         </Text>
       </View>
+
+      <BudgetSummaryCard />
 
       <Pressable
         onPress={() => navigation.navigate('Transaksi' as never)}

@@ -87,7 +87,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   const items = [...tabs.slice(0, 2), centerSlot, ...tabs.slice(2)];
 
   return (
-    <View>
+    <View style={{ backgroundColor: colors.background }}>
       <View
         style={{
           marginTop: 26,

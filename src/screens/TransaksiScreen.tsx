@@ -9,6 +9,7 @@ import T from '../components/T';
 import { CategoryIcon } from '../components/CategoryIcon';
 import Snackbar from '../components/Snackbar';
 import SwipeRow from '../components/SwipeRow';
+import { useQuickAdd } from '../context/QuickAdd';
 import { formatRupiah } from '../utils/format';
 import { relDay } from '../utils/greeting';
 import { getAllCategories, type Category } from '../db/categoryRepo';
@@ -47,6 +48,7 @@ type Section = { date: string; net: number; data: TxRow[] };
 
 export default function TransaksiScreen() {
   const db = useSQLiteContext();
+  const { open } = useQuickAdd();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<TxRow[]>([]);
@@ -198,7 +200,7 @@ export default function TransaksiScreen() {
           const last = index === section.data.length - 1;
           return (
             <SwipeRow onDelete={() => remove(r)} radiusTop={first ? 16 : 0} radiusBottom={last ? 16 : 0}>
-            <View
+            <Pressable onPress={() => open(r)}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -229,7 +231,7 @@ export default function TransaksiScreen() {
                 {isIncome ? '+' : isTransfer ? '' : '-'}
                 {formatRupiah(r.amount)}
               </T>
-            </View>
+            </Pressable>
             </SwipeRow>
           );
         }}

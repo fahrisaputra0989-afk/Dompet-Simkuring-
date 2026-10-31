@@ -10,13 +10,12 @@ type Props = {
   radiusBottom?: number;
 };
 
-const THRESHOLD = 90;
-
 export default function SwipeRow({ children, onDelete, radiusTop = 0, radiusBottom = 0 }: Props) {
   const colors = useColors();
   const x = useRef(new Animated.Value(0)).current;
   const cb = useRef(onDelete);
   cb.current = onDelete;
+  const width = useRef(360);
 
   const pan = useRef(
     PanResponder.create({
@@ -26,8 +25,8 @@ export default function SwipeRow({ children, onDelete, radiusTop = 0, radiusBott
         x.setValue(Math.min(0, g.dx));
       },
       onPanResponderRelease: (_, g) => {
-        if (g.dx < -THRESHOLD) {
-          Animated.timing(x, { toValue: -500, duration: 160, useNativeDriver: false }).start(() => {
+        if (g.dx < -width.current * 0.5) {
+          Animated.timing(x, { toValue: -width.current, duration: 160, useNativeDriver: false }).start(() => {
             cb.current();
             x.setValue(0);
           });
@@ -43,8 +42,10 @@ export default function SwipeRow({ children, onDelete, radiusTop = 0, radiusBott
 
   return (
     <View
+      onLayout={(e) => {
+        width.current = e.nativeEvent.layout.width;
+      }}
       style={{
-        backgroundColor: colors.expense,
         borderTopLeftRadius: radiusTop,
         borderTopRightRadius: radiusTop,
         borderBottomLeftRadius: radiusBottom,
@@ -52,17 +53,23 @@ export default function SwipeRow({ children, onDelete, radiusTop = 0, radiusBott
         overflow: 'hidden',
       }}
     >
-      <View
+      <Animated.View
+        pointerEvents="none"
         style={{
           position: 'absolute',
-          right: 20,
+          left: 0,
+          right: 0,
           top: 0,
           bottom: 0,
+          backgroundColor: colors.expense,
+          alignItems: 'flex-end',
           justifyContent: 'center',
+          paddingRight: 20,
+          opacity: x.interpolate({ inputRange: [-12, 0], outputRange: [1, 0], extrapolate: 'clamp' }),
         }}
       >
         <Ionicons name="trash-outline" size={22} color="#fff" />
-      </View>
+      </Animated.View>
       <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
         {children}
       </Animated.View>

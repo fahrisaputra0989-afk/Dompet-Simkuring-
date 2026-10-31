@@ -17,14 +17,14 @@ import { useColors } from '../theme/useColors';
 import { font } from '../theme/fonts';
 import T from './T';
 import { formatRupiah } from '../utils/format';
-import { fmtDate, addDays } from '../utils/date';
+import { fmtDate, addDays, parseDate, todayStr } from '../utils/date';
 import { MON } from '../utils/greeting';
 import { getWallets, addWallet, type Wallet } from '../db/walletRepo';
 import { getAllCategories, type Category } from '../db/categoryRepo';
-import { addTransaction, addTransfer } from '../db/transactionRepo';
+import { addTransaction, addTransfer, updateTransaction, updateTransfer, type TxRow } from '../db/transactionRepo';
 
 type Kind = 'expense' | 'income' | 'transfer';
-type Props = { visible: boolean; onClose: () => void; onSaved: () => void };
+type Props = { visible: boolean; editing?: TxRow | null; onClose: () => void; onSaved: () => void };
 
 const KINDS: { key: Kind; label: string }[] = [
   { key: 'expense', label: 'Keluar' },
@@ -66,7 +66,7 @@ function Label({ children }: { children: ReactNode }) {
   );
 }
 
-export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
+export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Props) {
   const db = useSQLiteContext();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -96,18 +96,18 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
   useEffect(() => {
     if (!visible) return;
     setMounted(true);
-    setKind('expense');
-    setDigits('');
-    setToWalletId(null);
-    setCategoryId(null);
-    setNote('');
-    setDayOffset(0);
+    setKind(editing ? editing.type : "expense");
+    setDigits(editing ? String(editing.amount) : ""); if (editing) setWalletId(editing.type === "transfer" ? editing.from_wallet_id : editing.wallet_id);
+    setToWalletId(editing?.type === "transfer" ? editing.to_wallet_id : null);
+    setCategoryId(editing?.category_id ?? null);
+    setNote(editing?.note ?? "");
+    setDayOffset(editing ? Math.round((parseDate(editing.transaction_date).getTime() - parseDate(todayStr()).getTime()) / 86400000) : 0);
     setError('');
     setSaving(false);
     loadData();
     slide.setValue(0);
     Animated.timing(slide, { toValue: 1, duration: 260, useNativeDriver: true }).start();
-  }, [visible, loadData, slide]);
+  }, [visible, editing, loadData, slide]);
 
   const close = () => {
     Animated.timing(slide, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
@@ -120,7 +120,7 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
   const accent = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.text;
   const kindCats = categories.filter((c) => c.type === kind);
   const sel = wallets.find((w) => w.id === walletId);
-  const over = kind !== 'income' && !!sel && nominal > sel.balance;
+  const over = kind !== "income" && !!sel && nominal > sel.balance + (editing && editing.type !== "income" && (editing.type === "transfer" ? editing.from_wallet_id : editing.wallet_id) === walletId ? editing.amount : 0);
   const date = fmtDate(addDays(new Date(), dayOffset));
   const dayLabel =
     dayOffset === 0
@@ -141,6 +141,7 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
   };
 
   const changeKind = (k: Kind) => {
+    if (editing) return;
     Haptics.selectionAsync();
     setKind(k);
     setCategoryId(null);
@@ -161,10 +162,10 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
       if (kind === 'transfer') {
         if (!toWalletId) return fail('Pilih dompet tujuan');
         if (toWalletId === walletId) return fail('Dompet asal dan tujuan harus beda');
-        await addTransfer(db, { amount: nominal, fromId: walletId, toId: toWalletId, date, note });
+        await (editing ? updateTransfer(db, editing.id, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }) : addTransfer(db, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }));
       } else {
         if (!categoryId) return fail('Pilih kategori');
-        await addTransaction(db, { type: kind, amount: nominal, walletId, categoryId, date, note });
+        await (editing ? updateTransaction(db, editing.id, { amount: nominal, walletId, categoryId, date, note }) : addTransaction(db, { type: kind, amount: nominal, walletId, categoryId, date, note }));
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onSaved();
@@ -232,6 +233,7 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
                   <Pressable
                     key={k.key}
                     onPress={() => changeKind(k.key)}
+                    disabled={!!editing && !active}
                     style={{
                       flex: 1,
                       paddingVertical: 10,
@@ -456,7 +458,7 @@ export default function QuickAddSheet({ visible, onClose, onSaved }: Props) {
                 style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
               >
                 <T v="title" color="#fff">
-                  {kind === 'expense' ? 'Simpan pengeluaran' : kind === 'income' ? 'Simpan pemasukan' : 'Simpan transfer'}
+                  {editing ? 'Simpan perubahan' : kind === 'expense' ? 'Simpan pengeluaran' : kind === 'income' ? 'Simpan pemasukan' : 'Simpan transfer'}
                 </T>
               </LinearGradient>
             </Pressable>

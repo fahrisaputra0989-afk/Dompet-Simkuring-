@@ -1,12 +1,20 @@
 import { useCallback, useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '../theme/useColors';
+import T from '../components/T';
+import Card from '../components/Card';
+import Money from '../components/Money';
 import BudgetSummaryCard from '../components/BudgetSummaryCard';
 import SavingsSummaryCard from '../components/SavingsSummaryCard';
+import { useQuickAdd } from '../context/QuickAdd';
 import { formatRupiah } from '../utils/format';
 import { monthPrefix, monthLabel } from '../utils/date';
+import { greeting, todayLong, relDay } from '../utils/greeting';
 import { getWallets } from '../db/walletRepo';
 import { getMonthSummary, type MonthSummary } from '../db/summaryRepo';
 import { getTransactions, type TxRow } from '../db/transactionRepo';
@@ -14,11 +22,15 @@ import { getTransactions, type TxRow } from '../db/transactionRepo';
 export default function BerandaScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const { open } = useQuickAdd();
 
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState<MonthSummary>({ income: 0, expense: 0 });
   const [recent, setRecent] = useState<TxRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -27,99 +39,202 @@ export default function BerandaScreen() {
         setTotal(wallets.reduce((s, w) => s + w.balance, 0));
         setSummary(await getMonthSummary(db, monthPrefix()));
         setRecent(await getTransactions(db, 5));
+        setLoaded(true);
       })();
     }, [db])
   );
 
-  const card = {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-  };
-  const selisih = summary.income - summary.expense;
+  const mask = (n: number) => (hidden ? 'Rp ••••' : formatRupiah(n));
 
   return (
     <ScrollView
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 24 }}
+      showsVerticalScrollIndicator={false}
     >
-      <View style={[card, { backgroundColor: colors.primary, borderWidth: 0 }]}>
-        <Text style={{ color: '#fff', opacity: 0.85 }}>Total saldo</Text>
-        <Text style={{ color: '#fff', fontSize: 28, fontWeight: '700', marginTop: 4 }}>
-          {formatRupiah(total)}
-        </Text>
+      <View style={{ marginBottom: 16 }}>
+        <T v="caption" muted>
+          {todayLong()}
+        </T>
+        <T v="title" style={{ fontSize: 24 }}>
+          {greeting()}
+        </T>
       </View>
 
-      <Text style={{ color: colors.muted, marginBottom: 8 }}>{monthLabel()}</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={[card, { flex: 1 }]}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Pemasukan</Text>
-          <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 4 }}>
-            {formatRupiah(summary.income)}
-          </Text>
-        </View>
-        <View style={[card, { flex: 1 }]}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Pengeluaran</Text>
-          <Text style={{ color: '#DC2626', fontWeight: '700', marginTop: 4 }}>
-            {formatRupiah(summary.expense)}
-          </Text>
-        </View>
-      </View>
-      <View style={card}>
-        <Text style={{ color: colors.muted, fontSize: 12 }}>Selisih bulan ini</Text>
-        <Text
-          style={{
-            color: selisih >= 0 ? colors.primary : '#DC2626',
-            fontWeight: '700',
-            fontSize: 18,
-            marginTop: 4,
-          }}
-        >
-          {formatRupiah(selisih)}
-        </Text>
-      </View>
-
-      <BudgetSummaryCard />
-      <SavingsSummaryCard />
-
-      <Pressable
-        onPress={() => navigation.navigate('Transaksi' as never)}
-        style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 12, marginBottom: 16 }}
+      {/* Kartu saldo */}
+      <LinearGradient
+        colors={[colors.primary, colors.primaryDeep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 28, padding: 20, marginBottom: 14, overflow: 'hidden' }}
       >
-        <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>
-          + Tambah transaksi
-        </Text>
-      </Pressable>
+        <View
+          style={{
+            position: 'absolute',
+            right: -40,
+            top: -50,
+            width: 170,
+            height: 170,
+            borderRadius: 85,
+            backgroundColor: 'rgba(255,255,255,0.07)',
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            right: 30,
+            bottom: -60,
+            width: 120,
+            height: 120,
+            borderRadius: 60,
+            backgroundColor: 'rgba(255,255,255,0.05)',
+          }}
+        />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T v="label" color="rgba(255,255,255,0.8)">
+            Total saldo
+          </T>
+          <Pressable onPress={() => setHidden((h) => !h)} hitSlop={12}>
+            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color="rgba(255,255,255,0.85)" />
+          </Pressable>
+        </View>
+        <View style={{ marginTop: 6, marginBottom: 18 }}>
+          <Money value={total} hidden={hidden} color="#fff" size={36} />
+        </View>
 
-      <Text style={{ color: colors.text, fontWeight: '600', marginBottom: 8 }}>
-        Transaksi terbaru
-      </Text>
-      {recent.length === 0 && <Text style={{ color: colors.muted }}>Belum ada transaksi.</Text>}
-      {recent.map((r) => {
-        const isTransfer = r.type === 'transfer';
-        const sign = r.type === 'income' ? '+' : r.type === 'expense' ? '-' : '';
-        const amountColor =
-          r.type === 'income' ? colors.primary : r.type === 'expense' ? '#DC2626' : colors.text;
-        return (
-          <View key={r.id} style={card}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>
-                {isTransfer ? 'Transfer' : r.category_name}
-              </Text>
-              <Text style={{ color: amountColor, fontWeight: '600' }}>
-                {sign}
-                {formatRupiah(r.amount)}
-              </Text>
+        <T v="caption" color="rgba(255,255,255,0.7)" style={{ marginBottom: 8 }}>
+          {monthLabel()}
+        </T>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 16, padding: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="arrow-down-circle" size={14} color="#fff" />
+              <T v="caption" color="rgba(255,255,255,0.8)">
+                Masuk
+              </T>
             </View>
-            <Text style={{ color: colors.muted, marginTop: 2 }}>
-              {isTransfer ? `${r.from_name} → ${r.to_name}` : r.wallet_name} · {r.transaction_date}
-            </Text>
+            <T v="label" color="#fff" style={{ marginTop: 4, fontSize: 15 }} numberOfLines={1} adjustsFontSizeToFit>
+              {mask(summary.income)}
+            </T>
           </View>
-        );
-      })}
+          <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 16, padding: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="arrow-up-circle" size={14} color="#fff" />
+              <T v="caption" color="rgba(255,255,255,0.8)">
+                Keluar
+              </T>
+            </View>
+            <T v="label" color="#fff" style={{ marginTop: 4, fontSize: 15 }} numberOfLines={1} adjustsFontSizeToFit>
+              {mask(summary.expense)}
+            </T>
+          </View>
+        </View>
+      </LinearGradient>
+
+      {/* Anggaran + tabungan */}
+      <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
+        <BudgetSummaryCard />
+        <SavingsSummaryCard />
+      </View>
+
+      {/* Transaksi terbaru */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <T v="title">Transaksi terbaru</T>
+        {recent.length > 0 && (
+          <Pressable onPress={() => navigation.navigate('Transaksi' as never)} hitSlop={10}>
+            <T v="label" color={colors.primary}>
+              Lihat semua
+            </T>
+          </Pressable>
+        )}
+      </View>
+
+      {loaded && recent.length === 0 ? (
+        <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 32,
+              backgroundColor: colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 12,
+            }}
+          >
+            <Ionicons name="receipt-outline" size={28} color={colors.primary} />
+          </View>
+          <T v="title">Belum ada transaksi</T>
+          <T v="body" muted style={{ textAlign: 'center', marginTop: 4 }}>
+            Ketuk tombol + untuk mencatat yang pertama.
+          </T>
+          <Pressable
+            onPress={open}
+            style={{
+              marginTop: 14,
+              backgroundColor: colors.primary,
+              borderRadius: 14,
+              paddingVertical: 10,
+              paddingHorizontal: 20,
+            }}
+          >
+            <T v="label" color="#fff">
+              Catat sekarang
+            </T>
+          </Pressable>
+        </Card>
+      ) : (
+        <Card style={{ padding: 6 }}>
+          {recent.map((r, i) => {
+            const isTransfer = r.type === 'transfer';
+            const isIncome = r.type === 'income';
+            const tint = isIncome ? colors.income : isTransfer ? colors.muted : colors.expense;
+            return (
+              <View
+                key={r.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 12,
+                  paddingHorizontal: 10,
+                  borderBottomWidth: i === recent.length - 1 ? 0 : 1,
+                  borderBottomColor: colors.border,
+                }}
+              >
+                <View
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 21,
+                    backgroundColor: tint + '1F',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: 12,
+                  }}
+                >
+                  <Ionicons
+                    name={(isTransfer ? 'swap-horizontal' : isIncome ? 'arrow-down' : 'arrow-up') as any}
+                    size={20}
+                    color={tint}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T v="label" numberOfLines={1}>
+                    {isTransfer ? 'Transfer' : r.category_name}
+                  </T>
+                  <T v="caption" muted numberOfLines={1}>
+                    {isTransfer ? `${r.from_name} → ${r.to_name}` : r.wallet_name} · {relDay(r.transaction_date)}
+                  </T>
+                </View>
+                <T v="label" color={isTransfer ? colors.text : tint}>
+                  {isIncome ? '+' : isTransfer ? '' : '-'}
+                  {mask(r.amount)}
+                </T>
+              </View>
+            );
+          })}
+        </Card>
+      )}
     </ScrollView>
   );
 }

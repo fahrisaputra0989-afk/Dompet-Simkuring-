@@ -1,9 +1,12 @@
 import { useCallback, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
+import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
-import { formatRupiah, usageColor } from '../utils/format';
+import T from './T';
+import Card from './Card';
+import { formatRupiah } from '../utils/format';
 import { monthPrefix } from '../utils/date';
 import { getBudgets, type BudgetRow } from '../db/budgetRepo';
 
@@ -23,58 +26,51 @@ export default function BudgetSummaryCard() {
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const over = budgets.filter((b) => b.spent > b.limit_amount).length;
   const pct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
-  const color = usageColor(pct, colors.primary);
+  const bar = pct >= 100 ? colors.expense : pct >= 80 ? colors.warn : colors.primary;
 
   return (
-    <Pressable
-      onPress={() => navigation.navigate('Anggaran' as never)}
-      style={{
-        backgroundColor: colors.card,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ color: colors.text, fontWeight: '600' }}>Anggaran bulan ini</Text>
-        <Text style={{ color: colors.primary }}>Kelola ›</Text>
-      </View>
-
-      {budgets.length === 0 ? (
-        <Text style={{ color: colors.muted, marginTop: 8 }}>
-          Belum ada anggaran. Ketuk untuk membuat.
-        </Text>
-      ) : (
-        <>
-          <Text style={{ color: colors.muted, marginTop: 8 }}>
-            {formatRupiah(totalSpent)} dari {formatRupiah(totalLimit)} ({pct}%)
-          </Text>
+    <Pressable onPress={() => navigation.navigate('Anggaran' as never)} style={{ flex: 1 }}>
+      <Card style={{ marginBottom: 0, padding: 14, height: 138, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View
             style={{
-              height: 8,
-              borderRadius: 4,
+              width: 28,
+              height: 28,
+              borderRadius: 14,
               backgroundColor: colors.primarySoft,
-              marginTop: 8,
-              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <View
-              style={{
-                height: 8,
-                width: `${Math.min(100, pct)}%`,
-                backgroundColor: color,
-              }}
-            />
+            <Ionicons name="pie-chart-outline" size={16} color={colors.primary} />
           </View>
-          {over > 0 && (
-            <Text style={{ color: '#DC2626', marginTop: 8 }}>
-              {over} kategori melebihi batas
-            </Text>
-          )}
-        </>
-      )}
+          <T v="label">Anggaran</T>
+        </View>
+
+        {budgets.length === 0 ? (
+          <View>
+            <T v="label" muted>
+              Belum diatur
+            </T>
+            <T v="label" color={colors.primary}>
+              Atur sekarang ›
+            </T>
+          </View>
+        ) : (
+          <View>
+            <T v="title" color={bar} style={{ fontSize: 24 }}>
+              {pct}%
+            </T>
+            <T v="caption" muted numberOfLines={1} adjustsFontSizeToFit>
+              {over > 0 ? `${over} kategori melebihi batas` : `Terpakai ${formatRupiah(totalSpent)}`}
+            </T>
+          </View>
+        )}
+
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+          <View style={{ height: 6, width: `${Math.min(100, pct)}%`, backgroundColor: bar }} />
+        </View>
+      </Card>
     </Pressable>
   );
 }

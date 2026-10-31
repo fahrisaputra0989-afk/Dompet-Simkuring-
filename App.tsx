@@ -1,6 +1,7 @@
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from 'react-native';
 import { SQLiteProvider } from 'expo-sqlite';
 import {
@@ -14,6 +15,7 @@ import {
 import RootTabs from './src/navigation/RootTabs';
 import AnggaranScreen from './src/screens/AnggaranScreen';
 import TabunganScreen from './src/screens/TabunganScreen';
+import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { useColors } from './src/theme/useColors';
 import { font } from './src/theme/fonts';
@@ -53,15 +55,19 @@ export default function App() {
   };
 
   return (
+    <SafeAreaProvider>
     <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
-      <NavigationContainer theme={theme}>
-        <Stack.Navigator>
-          <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
-          <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
-          <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
-        </Stack.Navigator>
-        <StatusBar style="auto" />
-      </NavigationContainer>
+      <QuickAddProvider>
+        <NavigationContainer theme={theme}>
+          <Stack.Navigator>
+            <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
+            <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
+          </Stack.Navigator>
+          <StatusBar style="auto" />
+        </NavigationContainer>
+      </QuickAddProvider>
     </SQLiteProvider>
+    </SafeAreaProvider>
   );
 }

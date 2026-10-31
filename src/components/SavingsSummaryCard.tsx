@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
+import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
-import { formatRupiah } from '../utils/format';
+import T from './T';
+import Card from './Card';
 import { getGoals, type Goal } from '../db/savingsRepo';
 
 export default function SavingsSummaryCard() {
@@ -25,48 +27,57 @@ export default function SavingsSummaryCard() {
   const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
 
   return (
-    <Pressable
-      onPress={() => navigation.navigate('Tabungan' as never)}
-      style={{
-        backgroundColor: colors.card,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ color: colors.text, fontWeight: '600' }}>Target tabungan</Text>
-        <Text style={{ color: colors.primary }}>Kelola ›</Text>
-      </View>
-      {goals.length === 0 ? (
-        <Text style={{ color: colors.muted, marginTop: 8 }}>Belum ada target. Ketuk untuk membuat.</Text>
-      ) : (
-        <>
-          <Text style={{ color: colors.muted, marginTop: 8 }}>
-            {active.length} aktif · {done} tercapai
-          </Text>
-          {active.length > 0 && (
-            <>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                {formatRupiah(saved)} dari {formatRupiah(target)} ({pct}%)
-              </Text>
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: colors.primarySoft,
-                  marginTop: 8,
-                  overflow: 'hidden',
-                }}
-              >
-                <View style={{ height: 8, width: `${pct}%`, backgroundColor: colors.primary }} />
-              </View>
-            </>
-          )}
-        </>
-      )}
+    <Pressable onPress={() => navigation.navigate('Tabungan' as never)} style={{ flex: 1 }}>
+      <Card style={{ marginBottom: 0, padding: 14, height: 138, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="flag-outline" size={16} color={colors.primary} />
+          </View>
+          <T v="label">Tabungan</T>
+        </View>
+
+        {goals.length === 0 ? (
+          <View>
+            <T v="label" muted>
+              Belum ada target
+            </T>
+            <T v="label" color={colors.primary}>
+              Buat target ›
+            </T>
+          </View>
+        ) : active.length === 0 ? (
+          <View>
+            <T v="title" color={colors.primary} style={{ fontSize: 20 }}>
+              Tercapai ✓
+            </T>
+            <T v="caption" muted>
+              {done} target selesai
+            </T>
+          </View>
+        ) : (
+          <View>
+            <T v="title" color={colors.primary} style={{ fontSize: 24 }}>
+              {pct}%
+            </T>
+            <T v="caption" muted numberOfLines={1}>
+              {active.length} target aktif
+            </T>
+          </View>
+        )}
+
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+          <View style={{ height: 6, width: `${active.length === 0 && goals.length > 0 ? 100 : pct}%`, backgroundColor: colors.primary }} />
+        </View>
+      </Card>
     </Pressable>
   );
 }

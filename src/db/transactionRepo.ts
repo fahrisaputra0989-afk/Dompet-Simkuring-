@@ -13,6 +13,7 @@ export type TxRow = {
   to_wallet_id: number | null;
   category_id: number | null;
   category_name: string | null;
+  category_icon: string | null;
   wallet_name: string | null;
   from_name: string | null;
   to_name: string | null;
@@ -138,7 +139,7 @@ export async function getTransactions(
   const sql = `
     SELECT t.id, t.type, t.amount, t.transaction_date, t.note,
            t.wallet_id, t.from_wallet_id, t.to_wallet_id, t.category_id,
-           c.name AS category_name, w.name AS wallet_name,
+           c.name AS category_name, c.icon AS category_icon, w.name AS wallet_name,
            fw.name AS from_name, tw.name AS to_name
     FROM transactions t
     LEFT JOIN categories c ON c.id = t.category_id

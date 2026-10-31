@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '../theme/useColors';
 import T from '../components/T';
@@ -201,21 +202,11 @@ export default function BerandaScreen() {
                   borderBottomColor: colors.border,
                 }}
               >
-                <View
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: 21,
-                    backgroundColor: tint + '1F',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: 12,
-                  }}
-                >
-                  <Ionicons
-                    name={(isTransfer ? 'swap-horizontal' : isIncome ? 'arrow-down' : 'arrow-up') as any}
-                    size={20}
-                    color={tint}
+                <View style={{ marginRight: 12 }}>
+                  <CategoryIcon
+                    icon={r.category_icon}
+                    seed={r.category_name}
+                    transfer={isTransfer}
                   />
                 </View>
                 <View style={{ flex: 1 }}>

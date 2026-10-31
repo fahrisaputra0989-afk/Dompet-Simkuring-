@@ -3,24 +3,58 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { SQLiteProvider } from 'expo-sqlite';
+import {
+  useFonts,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import RootTabs from './src/navigation/RootTabs';
 import AnggaranScreen from './src/screens/AnggaranScreen';
 import TabunganScreen from './src/screens/TabunganScreen';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { useColors } from './src/theme/useColors';
+import { font } from './src/theme/fonts';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
+  const [loaded] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
   const scheme = useColorScheme();
   const colors = useColors();
-  const header = {
-    headerStyle: { backgroundColor: colors.card },
-    headerTintColor: colors.text,
+
+  if (!loaded) return null;
+
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.border,
+      primary: colors.primary,
+    },
   };
+  const header = {
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.text,
+    headerTitleStyle: { fontFamily: font.bold },
+    headerShadowVisible: false,
+  };
+
   return (
     <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
-      <NavigationContainer theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <NavigationContainer theme={theme}>
         <Stack.Navigator>
           <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
           <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />

@@ -14,6 +14,18 @@ import { formatRupiah } from '../utils/format';
 import { relDay } from '../utils/greeting';
 import { getAllCategories, type Category } from '../db/categoryRepo';
 import { getTransactions, addTransaction, addTransfer, deleteTransaction, type TxRow, type TxType } from '../db/transactionRepo';
+import { fmtDate, addDays, todayStr } from '../utils/date';
+
+type DateRange = { key: string; from: string; to: string } | null;
+const DATE_CHIPS: { key: string; label: string; get: () => DateRange }[] = [
+  { key: 'all', label: 'Semua tanggal', get: () => null },
+  { key: 'today', label: 'Hari ini', get: () => { const t = todayStr(); return { key: 'today', from: t, to: t }; } },
+  { key: 'yesterday', label: 'Kemarin', get: () => { const y = fmtDate(addDays(new Date(), -1)); return { key: 'yesterday', from: y, to: y }; } },
+  { key: 'month', label: 'Bulan ini', get: () => { const t = todayStr(); return { key: 'month', from: t.slice(0, 7) + '-01', to: t }; } },
+  { key: 'lastmonth', label: 'Bulan lalu', get: () => { const n = new Date(); return { key: 'lastmonth', from: fmtDate(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: fmtDate(new Date(n.getFullYear(), n.getMonth(), 0)) }; } },
+  { key: '7d', label: '7 hari', get: () => ({ key: '7d', from: fmtDate(addDays(new Date(), -6)), to: todayStr() }) },
+  { key: '30d', label: '30 hari', get: () => ({ key: '30d', from: fmtDate(addDays(new Date(), -29)), to: todayStr() }) },
+];
 
 const TYPES: { key: TxType | null; label: string }[] = [
   { key: null, label: 'Semua' },
@@ -58,6 +70,8 @@ export default function TransaksiScreen() {
   const [fCat, setFCat] = useState<number | null>(null);
   const [showCats, setShowCats] = useState(false);
   const [deleted, setDeleted] = useState<TxRow | null>(null);
+  const [showDates, setShowDates] = useState(false);
+  const [range, setRange] = useState<DateRange>(null);
 
   const remove = async (r: TxRow) => {
     await deleteTransaction(db, r.id);
@@ -91,8 +105,8 @@ export default function TransaksiScreen() {
 
   const load = useCallback(async () => {
     setCats(await getAllCategories(db));
-    setRows(await getTransactions(db, 200, { search, type: fType, categoryId: fCat }));
-  }, [db, search, fType, fCat]);
+    setRows(await getTransactions(db, 200, { search, type: fType, categoryId: fCat, dateFrom: range?.from, dateTo: range?.to }));
+  }, [db, search, fType, fCat, range]);
 
   useFocusEffect(
     useCallback(() => {
@@ -116,9 +130,8 @@ export default function TransaksiScreen() {
   }, [rows]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-        <T v="title">Transaksi</T>
         <View
           style={{
             flexDirection: 'row',
@@ -139,6 +152,9 @@ export default function TransaksiScreen() {
             placeholderTextColor={colors.muted}
             style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.text }}
           />
+          <Pressable onPress={() => setShowDates((v) => !v)} hitSlop={8} style={{ marginRight: 14 }}>
+            <Ionicons name={showDates || range ? 'calendar' : 'calendar-outline'} size={18} color={range ? colors.primary : colors.muted} />
+          </Pressable>
           <Pressable onPress={() => setShowCats((v) => !v)} hitSlop={8}>
             <Ionicons
               name={showCats || fCat != null ? 'funnel' : 'funnel-outline'}
@@ -157,6 +173,13 @@ export default function TransaksiScreen() {
             <Chip label="Semua kategori" active={fCat == null} onPress={() => setFCat(null)} />
             {cats.map((c) => (
               <Chip key={c.id} label={c.name} active={fCat === c.id} onPress={() => setFCat(c.id)} />
+            ))}
+          </ScrollView>
+        )}
+        {showDates && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+            {DATE_CHIPS.map((d) => (
+              <Chip key={d.key} label={d.label} active={(range?.key ?? 'all') === d.key} onPress={() => setRange(d.get())} />
             ))}
           </ScrollView>
         )}

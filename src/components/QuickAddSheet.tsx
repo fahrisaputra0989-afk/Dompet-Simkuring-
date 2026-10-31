@@ -4,6 +4,7 @@ import {
   View,
   Pressable,
   Animated,
+  PanResponder,
   ScrollView,
   TextInput,
   KeyboardAvoidingView,
@@ -73,6 +74,25 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
 
   const [mounted, setMounted] = useState(false);
   const slide = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.Value(0)).current;
+  const closeRef = useRef<() => void>(() => {});
+  const sheetH = useRef(600);
+  const handlePan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, g) => {
+        drag.setValue(Math.max(0, g.dy));
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > sheetH.current * 0.5) closeRef.current();
+        else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+      },
+    })
+  ).current;
 
   const [kind, setKind] = useState<Kind>('expense');
   const [digits, setDigits] = useState('');
@@ -106,6 +126,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
     setSaving(false);
     loadData();
     slide.setValue(0);
+    drag.setValue(0);
     Animated.timing(slide, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, [visible, editing, loadData, slide]);
 
@@ -116,11 +137,12 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
     });
   };
 
+  closeRef.current = close;
   const nominal = parseInt(digits || '0', 10);
   const accent = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.text;
   const kindCats = categories.filter((c) => c.type === kind);
   const sel = wallets.find((w) => w.id === walletId);
-  const over = kind !== "income" && !!sel && nominal > sel.balance + (editing && editing.type !== "income" && (editing.type === "transfer" ? editing.from_wallet_id : editing.wallet_id) === walletId ? editing.amount : 0);
+  const over = kind !== "income" && nominal > 0 && !!sel && nominal > sel.balance + (editing && editing.type !== "income" && (editing.type === "transfer" ? editing.from_wallet_id : editing.wallet_id) === walletId ? editing.amount : 0);
   const date = fmtDate(addDays(new Date(), dayOffset));
   const dayLabel =
     dayOffset === 0
@@ -192,8 +214,9 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
         <Animated.View style={[fill, { backgroundColor: '#000', opacity: backdrop }]} />
         <Pressable style={fill} onPress={close} />
         <Animated.View
+          onLayout={(e) => { sheetH.current = e.nativeEvent.layout.height; }}
           style={{
-            transform: [{ translateY }],
+            transform: [{ translateY }, { translateY: drag }],
             backgroundColor: colors.card,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
@@ -201,6 +224,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
             paddingBottom: insets.bottom + 8,
           }}
         >
+          <View {...handlePan.panHandlers} style={{ paddingTop: 6, paddingBottom: 14 }}>
           <View
             style={{
               width: 40,
@@ -212,6 +236,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
               marginBottom: 6,
             }}
           />
+          </View>
           <ScrollView
             contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 8 }}
             keyboardShouldPersistTaps="handled"

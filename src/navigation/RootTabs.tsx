@@ -145,6 +145,7 @@ export default function RootTabs() {
         headerTitleStyle: { fontFamily: font.bold, color: colors.text, fontSize: 20 },
         headerTitleAlign: 'left',
         headerShadowVisible: false,
+        animation: 'shift',
       }}
     >
       <Tab.Screen name="Beranda" component={Beranda} options={{ headerShown: false }} />

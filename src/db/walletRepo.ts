@@ -46,3 +46,25 @@ export async function archiveWallet(db: SQLiteDatabase, id: number) {
     id
   );
 }
+
+export async function getArchivedWallets(db: SQLiteDatabase): Promise<Wallet[]> {
+  return db.getAllAsync<Wallet>(`
+    SELECT w.id, w.name, w.type, w.initial_balance,
+      w.initial_balance
+      + COALESCE((SELECT SUM(amount) FROM transactions t WHERE t.wallet_id = w.id AND t.type = 'income'), 0)
+      - COALESCE((SELECT SUM(amount) FROM transactions t WHERE t.wallet_id = w.id AND t.type = 'expense'), 0)
+      - COALESCE((SELECT SUM(amount) FROM transactions t WHERE t.from_wallet_id = w.id), 0)
+      + COALESCE((SELECT SUM(amount) FROM transactions t WHERE t.to_wallet_id = w.id), 0)
+      AS balance
+    FROM wallets w
+    WHERE w.is_archived = 1
+    ORDER BY w.id
+  `);
+}
+
+export async function unarchiveWallet(db: SQLiteDatabase, id: number) {
+  await db.runAsync(
+    "UPDATE wallets SET is_archived = 0, updated_at = datetime('now') WHERE id = ?",
+    id
+  );
+}

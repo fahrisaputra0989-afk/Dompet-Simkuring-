@@ -3,10 +3,12 @@ import { View, Pressable, ScrollView, Alert } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
 import T from '../components/T';
 import { todayStr } from '../utils/date';
+import { migrateDbIfNeeded } from '../db/migrations';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -21,6 +23,74 @@ function toBase64(bytes: Uint8Array): string {
     out += i + 2 < bytes.length ? B64[c & 63] : '=';
   }
   return out;
+}
+
+function fromBase64(s: string): Uint8Array {
+  const clean = s.replace(/[^A-Za-z0-9+/]/g, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = B64.indexOf(clean[i]);
+    const b = B64.indexOf(clean[i + 1]);
+    const c = i + 2 < clean.length ? B64.indexOf(clean[i + 2]) : -1;
+    const d = i + 3 < clean.length ? B64.indexOf(clean[i + 3]) : -1;
+    out[o++] = (a << 2) | (b >> 4);
+    if (c >= 0) out[o++] = ((b & 15) << 4) | (c >> 2);
+    if (d >= 0) out[o++] = ((c & 3) << 6) | d;
+  }
+  return out.subarray(0, o);
+}
+
+function Row({
+  icon,
+  title,
+  desc,
+  onPress,
+  busy,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  desc: string;
+  onPress: () => void;
+  busy: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.card,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: 20,
+        padding: 14,
+        marginBottom: 10,
+        opacity: busy ? 0.6 : 1,
+      }}
+    >
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          backgroundColor: colors.primarySoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginRight: 12,
+        }}
+      >
+        <Ionicons name={icon} size={22} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T v="label">{title}</T>
+        <T v="caption" muted>
+          {desc}
+        </T>
+      </View>
+    </Pressable>
+  );
 }
 
 export default function PengaturanScreen() {
@@ -49,44 +119,121 @@ export default function PengaturanScreen() {
     }
   };
 
+  const doRestore = async (uri: string) => {
+    setBusy(true);
+    const tmp = FileSystem.cacheDirectory + 'restore-tmp.db';
+    const nativePath = decodeURI(tmp.replace('file://', ''));
+    let attached = false;
+    try {
+      await FileSystem.deleteAsync(tmp, { idempotent: true });
+      await FileSystem.copyAsync({ from: uri, to: tmp });
+
+      await db.execAsync("ATTACH DATABASE '" + nativePath.replace(/'/g, "''") + "' AS bak");
+      attached = true;
+
+      const v = await db.getFirstAsync<{ user_version: number }>('PRAGMA bak.user_version');
+      const bakTables = await db.getAllAsync<{ name: string }>(
+        "SELECT name FROM bak.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+      );
+      if (!v || v.user_version < 1 || bakTables.length === 0) {
+        throw new Error('File ini bukan cadangan dari DompetKu (versi=' + (v ? v.user_version : 'null') + ', tabel=' + bakTables.length + ')');
+      }
+      const cur = await db.getFirstAsync<{ user_version: number }>('PRAGMA main.user_version');
+      if (v.user_version > (cur?.user_version ?? 0)) {
+        throw new Error('Cadangan ini dari versi aplikasi yang lebih baru. Perbarui aplikasi dulu.');
+      }
+
+      const snap = await db.serializeAsync();
+      await FileSystem.writeAsStringAsync(
+        FileSystem.documentDirectory + 'dompetku-sebelum-restore.db',
+        toBase64(snap),
+        { encoding: FileSystem.EncodingType.Base64 }
+      );
+
+      const mainTables = await db.getAllAsync<{ name: string }>(
+        "SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+      );
+      const bakSet = new Set(bakTables.map((t) => t.name));
+
+      await db.execAsync('PRAGMA foreign_keys = OFF;');
+      await db.withTransactionAsync(async () => {
+        for (const t of mainTables) {
+          await db.execAsync('DELETE FROM main."' + t.name + '"');
+          if (!bakSet.has(t.name)) continue;
+          const mainCols = await db.getAllAsync<{ name: string }>('PRAGMA main.table_info("' + t.name + '")');
+          const bakCols = await db.getAllAsync<{ name: string }>('PRAGMA bak.table_info("' + t.name + '")');
+          const have = new Set(bakCols.map((c) => c.name));
+          const cols = mainCols.map((c) => c.name).filter((n) => have.has(n)).map((n) => '"' + n + '"').join(',');
+          if (cols) {
+            await db.execAsync(
+              'INSERT INTO main."' + t.name + '" (' + cols + ') SELECT ' + cols + ' FROM bak."' + t.name + '"'
+            );
+          }
+        }
+      });
+      await db.execAsync('PRAGMA foreign_keys = ON;');
+      Alert.alert('Berhasil', 'Data berhasil dipulihkan. Buka Beranda untuk melihat hasilnya.');
+    } catch (e) {
+      try {
+        await db.execAsync('PRAGMA foreign_keys = ON;');
+      } catch {}
+      Alert.alert('Gagal memulihkan data', String(e));
+    } finally {
+      if (attached) {
+        try {
+          await db.execAsync('DETACH DATABASE bak');
+        } catch {}
+      }
+      for (const suffix of ['', '-wal', '-shm']) {
+        try {
+          await FileSystem.deleteAsync(tmp + suffix, { idempotent: true });
+        } catch {}
+      }
+      setBusy(false);
+    }
+  };
+
+  const onRestore = async () => {
+    if (busy) return;
+    try {
+      const pick = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: false,
+      });
+      if (pick.canceled) return;
+      const uri = pick.assets[0].uri;
+      Alert.alert(
+        'Pulihkan data?',
+        'Semua data sekarang akan DIGANTI dengan isi file cadangan. Lanjut?',
+        [
+          { text: 'Batal', style: 'cancel' },
+          { text: 'Pulihkan', style: 'destructive', onPress: () => doRestore(uri) },
+        ]
+      );
+    } catch (e) {
+      Alert.alert('Gagal memilih file', String(e));
+    }
+  };
+
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Data
       </T>
-      <Pressable
+      <Row
+        icon="cloud-upload-outline"
+        title="Cadangkan data"
+        desc="Simpan semua data ke file, kirim ke Drive atau WhatsApp"
         onPress={onBackup}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderWidth: 1,
-          borderRadius: 20,
-          padding: 14,
-          opacity: busy ? 0.6 : 1,
-        }}
-      >
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginRight: 12,
-          }}
-        >
-          <Ionicons name="cloud-upload-outline" size={22} color={colors.primary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T v="label">Cadangkan data</T>
-          <T v="caption" muted>
-            Simpan semua data ke file, kirim ke Drive atau WhatsApp
-          </T>
-        </View>
-      </Pressable>
+        busy={busy}
+      />
+      <Row
+        icon="cloud-download-outline"
+        title="Pulihkan data"
+        desc="Pilih file cadangan (.db) untuk mengembalikan data"
+        onPress={onRestore}
+        busy={busy}
+      />
     </ScrollView>
   );
 }

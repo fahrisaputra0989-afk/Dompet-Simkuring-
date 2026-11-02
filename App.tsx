@@ -15,6 +15,7 @@ import {
 import RootTabs from './src/navigation/RootTabs';
 import AnggaranScreen from './src/screens/AnggaranScreen';
 import TabunganScreen from './src/screens/TabunganScreen';
+import PengaturanScreen from './src/screens/PengaturanScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { useColors } from './src/theme/useColors';
@@ -63,6 +64,7 @@ export default function App() {
             <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
             <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
             <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
+            <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: 'Pengaturan', ...header }} />
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>

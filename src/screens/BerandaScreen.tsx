@@ -53,13 +53,31 @@ export default function BerandaScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 24 }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={{ marginBottom: 16 }}>
-        <T v="caption" muted>
-          {todayLong()}
-        </T>
-        <T v="title" style={{ fontSize: 24 }}>
-          {greeting()}
-        </T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <View>
+          <T v="caption" muted>
+            {todayLong()}
+          </T>
+          <T v="title" style={{ fontSize: 24 }}>
+            {greeting()}
+          </T>
+        </View>
+        <Pressable
+          onPress={() => navigation.navigate('Pengaturan' as never)}
+          hitSlop={10}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            borderWidth: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name="settings-outline" size={21} color={colors.text} />
+        </Pressable>
       </View>
 
       {/* Kartu saldo */}

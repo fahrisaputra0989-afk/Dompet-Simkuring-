@@ -19,11 +19,12 @@ import PengaturanScreen from './src/screens/PengaturanScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { useColors } from './src/theme/useColors';
+import { AccentProvider } from './src/context/Accent';
 import { font } from './src/theme/fonts';
 
 const Stack = createNativeStackNavigator();
 
-export default function App() {
+function AppInner() {
   const [loaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -71,5 +72,13 @@ export default function App() {
       </QuickAddProvider>
     </SQLiteProvider>
     </SafeAreaProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AccentProvider>
+      <AppInner />
+    </AccentProvider>
   );
 }

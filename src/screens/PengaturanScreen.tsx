@@ -6,6 +6,8 @@ import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
+import { ACCENTS } from '../theme/colors';
+import { useAccent } from '../context/Accent';
 import T from '../components/T';
 import { todayStr } from '../utils/date';
 import { migrateDbIfNeeded } from '../db/migrations';
@@ -96,6 +98,7 @@ function Row({
 export default function PengaturanScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { accent, setAccent } = useAccent();
   const [busy, setBusy] = useState(false);
 
   const onBackup = async () => {
@@ -217,6 +220,55 @@ export default function PengaturanScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        Warna aplikasi
+      </T>
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 20,
+          paddingVertical: 12,
+          marginBottom: 20,
+        }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 14, gap: 12 }}
+        >
+          {ACCENTS.map((a) => {
+            const active = a.key === accent;
+            return (
+              <Pressable
+                key={a.key}
+                onPress={() => setAccent(a.key)}
+                hitSlop={6}
+                style={{ alignItems: 'center', width: 48 }}
+              >
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: a.light.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: active ? 2.5 : 0,
+                    borderColor: colors.text,
+                  }}
+                >
+                  {active && <Ionicons name="checkmark" size={18} color="#fff" />}
+                </View>
+                <T v="caption" muted style={{ marginTop: 4, fontSize: 11 }} numberOfLines={1}>
+                  {a.label}
+                </T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Data
       </T>

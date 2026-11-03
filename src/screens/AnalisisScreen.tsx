@@ -23,6 +23,8 @@ import {
   type DailySum,
 } from '../db/analysisRepo';
 import BarChart, { type Bucket } from '../components/BarChart';
+import DonutChart from '../components/DonutChart';
+import { categoryColor } from '../components/CategoryIcon';
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: 'week', label: 'Mingguan' },
@@ -92,6 +94,7 @@ export default function AnalisisScreen() {
   const [totals, setTotals] = useState<Totals>({ income: 0, expense: 0 });
   const [prevTotals, setPrevTotals] = useState<Totals>({ income: 0, expense: 0 });
   const [cats, setCats] = useState<CategoryTotal[]>([]);
+  const [prevCats, setPrevCats] = useState<CategoryTotal[]>([]);
   const [buckets, setBuckets] = useState<Bucket[]>([]);
 
   const range: DateRange | null = useMemo(() => {
@@ -109,6 +112,7 @@ export default function AnalisisScreen() {
       if (!range) {
         setTotals({ income: 0, expense: 0 });
         setPrevTotals({ income: 0, expense: 0 });
+        setPrevCats([]);
         setCats([]);
         setBuckets([]);
         return;
@@ -118,6 +122,7 @@ export default function AnalisisScreen() {
         setTotals(await getTotals(db, range.start, range.end));
         setPrevTotals(await getTotals(db, prev.start, prev.end));
         setCats(await getExpenseByCategory(db, range.start, range.end));
+        setPrevCats(await getExpenseByCategory(db, prev.start, prev.end));
         const dailies = await getDailySums(db, range.start, range.end);
         setBuckets(buildBuckets(period, range, dailies));
       })();
@@ -293,27 +298,32 @@ export default function AnalisisScreen() {
           Pengeluaran per kategori
         </Text>
         {cats.length === 0 && <Text style={{ color: colors.muted }}>Belum ada pengeluaran.</Text>}
+        {cats.length > 0 && (
+          <View style={{ alignItems: 'center', marginVertical: 8 }}>
+            <DonutChart
+              data={cats.map((c) => ({ name: c.name, total: c.total, color: categoryColor(c.name) }))}
+              centerTop="Total"
+              centerBottom={formatRupiah(totals.expense)}
+            />
+          </View>
+        )}
         {cats.map((c) => {
           const pct = totals.expense > 0 ? Math.round((c.total / totals.expense) * 100) : 0;
           return (
-            <View key={c.name} style={{ marginBottom: 12 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: colors.text }}>{c.name}</Text>
-                <Text style={{ color: colors.muted }}>
-                  {formatRupiah(c.total)} · {pct}%
-                </Text>
-              </View>
+            <View key={c.name} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7 }}>
               <View
                 style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: colors.primarySoft,
-                  marginTop: 4,
-                  overflow: 'hidden',
+                  width: 12,
+                  height: 12,
+                  borderRadius: 6,
+                  backgroundColor: categoryColor(c.name),
+                  marginRight: 10,
                 }}
-              >
-                <View style={{ height: 8, width: `${pct}%`, backgroundColor: colors.primary }} />
-              </View>
+              />
+              <Text style={{ color: colors.text, flex: 1 }}>{c.name}</Text>
+              <Text style={{ color: colors.muted }}>
+                {formatRupiah(c.total)} · {pct}%
+              </Text>
             </View>
           );
         })}

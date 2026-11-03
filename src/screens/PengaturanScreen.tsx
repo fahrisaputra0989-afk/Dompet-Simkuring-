@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
+import { useNavigation } from '@react-navigation/native';
 import { ACCENTS } from '../theme/colors';
 import { useAccent } from '../context/Accent';
 import T from '../components/T';
@@ -97,6 +98,7 @@ function Row({
 
 export default function PengaturanScreen() {
   const db = useSQLiteContext();
+  const navigation = useNavigation();
   const colors = useColors();
   const { accent, setAccent, mode, setMode } = useAccent();
   const [busy, setBusy] = useState(false);
@@ -312,6 +314,17 @@ export default function PengaturanScreen() {
           })}
         </ScrollView>
       </View>
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        Otomatis
+      </T>
+      <Row
+        icon="repeat-outline"
+        title="Transaksi berulang"
+        desc="Gaji bulanan atau tagihan rutin tercatat otomatis"
+        onPress={() => navigation.navigate('Berulang' as never)}
+        busy={false}
+      />
+      <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Data
       </T>

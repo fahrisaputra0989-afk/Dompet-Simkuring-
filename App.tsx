@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from 'react-native';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -16,11 +16,20 @@ import RootTabs from './src/navigation/RootTabs';
 import AnggaranScreen from './src/screens/AnggaranScreen';
 import TabunganScreen from './src/screens/TabunganScreen';
 import PengaturanScreen from './src/screens/PengaturanScreen';
+import RecurringScreen from './src/screens/RecurringScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
+import { runRecurring } from './src/db/recurringRepo';
 import { useColors } from './src/theme/useColors';
 import { AccentProvider } from './src/context/Accent';
 import { font } from './src/theme/fonts';
+
+async function initDb(db: SQLiteDatabase) {
+  await migrateDbIfNeeded(db);
+  try {
+    await runRecurring(db);
+  } catch {}
+}
 
 const Stack = createNativeStackNavigator();
 
@@ -58,7 +67,7 @@ function AppInner() {
 
   return (
     <SafeAreaProvider>
-    <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
+    <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
       <QuickAddProvider>
         <NavigationContainer theme={theme}>
           <Stack.Navigator>
@@ -66,6 +75,7 @@ function AppInner() {
             <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
             <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
             <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: 'Pengaturan', ...header }} />
+            <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: 'Transaksi Berulang', ...header }} />
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>

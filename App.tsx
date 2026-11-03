@@ -18,9 +18,11 @@ import TabunganScreen from './src/screens/TabunganScreen';
 import PengaturanScreen from './src/screens/PengaturanScreen';
 import RecurringScreen from './src/screens/RecurringScreen';
 import KeamananScreen from './src/screens/KeamananScreen';
+import NotifikasiScreen from './src/screens/NotifikasiScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { runRecurring } from './src/db/recurringRepo';
+import { syncNotifications } from './src/utils/notify';
 import { useColors } from './src/theme/useColors';
 import { AccentProvider } from './src/context/Accent';
 import { LockProvider } from './src/context/Lock';
@@ -30,6 +32,9 @@ async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
   try {
     await runRecurring(db);
+  } catch {}
+  try {
+    await syncNotifications(db, true);
   } catch {}
 }
 
@@ -80,6 +85,7 @@ function AppInner() {
             <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: 'Pengaturan', ...header }} />
             <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: 'Transaksi Berulang', ...header }} />
             <Stack.Screen name="Keamanan" component={KeamananScreen} options={{ title: 'Keamanan', ...header }} />
+            <Stack.Screen name="Notifikasi" component={NotifikasiScreen} options={{ title: 'Notifikasi', ...header }} />
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>

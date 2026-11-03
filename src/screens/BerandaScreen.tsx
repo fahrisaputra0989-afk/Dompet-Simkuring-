@@ -19,6 +19,7 @@ import { greeting, todayLong, relDay } from '../utils/greeting';
 import { getWallets } from '../db/walletRepo';
 import { getMonthSummary, type MonthSummary } from '../db/summaryRepo';
 import { getTransactions, type TxRow } from '../db/transactionRepo';
+import { checkBudgetAlerts, syncNotifications } from '../utils/notify';
 
 export default function BerandaScreen() {
   const db = useSQLiteContext();
@@ -41,6 +42,8 @@ export default function BerandaScreen() {
         setSummary(await getMonthSummary(db, monthPrefix()));
         setRecent(await getTransactions(db, 5));
         setLoaded(true);
+        checkBudgetAlerts(db).catch(() => {});
+        syncNotifications(db).catch(() => {});
       })();
     }, [db])
   );

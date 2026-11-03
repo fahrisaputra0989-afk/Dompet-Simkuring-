@@ -337,6 +337,13 @@ export default function PengaturanScreen() {
         onPress={() => navigation.navigate('Berulang' as never)}
         busy={false}
       />
+      <Row
+        icon="notifications-outline"
+        title="Notifikasi"
+        desc="Pengingat tagihan, anggaran, dan target tabungan"
+        onPress={() => navigation.navigate('Notifikasi' as never)}
+        busy={false}
+      />
       <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Data

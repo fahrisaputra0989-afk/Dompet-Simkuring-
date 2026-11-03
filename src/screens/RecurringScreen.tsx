@@ -19,6 +19,7 @@ import {
   type RuleRow,
   type Freq,
 } from '../db/recurringRepo';
+import { syncNotifications } from '../utils/notify';
 
 type Wallet = { id: number; name: string };
 type Cat = { id: number; name: string; icon: string; type: 'income' | 'expense' };
@@ -83,6 +84,7 @@ export default function RecurringScreen() {
       )
     );
     setLoaded(true);
+    syncNotifications(db, true).catch(() => {});
   }, [db]);
 
   useFocusEffect(

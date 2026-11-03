@@ -362,6 +362,17 @@ export default function PengaturanScreen() {
         onPress={onRestore}
         busy={busy}
       />
+      <View style={{ height: 10 }} />
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        Info
+      </T>
+      <Row
+        icon="information-circle-outline"
+        title="Tentang Aplikasi"
+        desc="Versi, pengembang, dan kontak"
+        onPress={() => navigation.navigate('Tentang' as never)}
+        busy={false}
+      />
     </ScrollView>
   );
 }

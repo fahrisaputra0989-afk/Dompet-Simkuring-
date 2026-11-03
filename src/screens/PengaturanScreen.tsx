@@ -98,7 +98,7 @@ function Row({
 export default function PengaturanScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
-  const { accent, setAccent } = useAccent();
+  const { accent, setAccent, mode, setMode } = useAccent();
   const [busy, setBusy] = useState(false);
 
   const onBackup = async () => {
@@ -220,6 +220,49 @@ export default function PengaturanScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        Tema
+      </T>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 20,
+          padding: 4,
+          marginBottom: 20,
+        }}
+      >
+        {([
+          ['sistem', 'Sistem', 'phone-portrait-outline'],
+          ['terang', 'Terang', 'sunny-outline'],
+          ['gelap', 'Gelap', 'moon-outline'],
+        ] as const).map(([key, label, icon]) => {
+          const active = mode === key;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => setMode(key)}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 16,
+                backgroundColor: active ? colors.primary : 'transparent',
+              }}
+            >
+              <Ionicons name={icon} size={16} color={active ? '#fff' : colors.muted} />
+              <T v="label" color={active ? '#fff' : colors.muted}>
+                {label}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Warna aplikasi
       </T>

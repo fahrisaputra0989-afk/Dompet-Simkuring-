@@ -110,6 +110,20 @@ export const CURRENCIES = [
   { code: 'GBP', name: 'Poundsterling', flag: '🇬🇧' },
   { code: 'CNY', name: 'Yuan China', flag: '🇨🇳' },
   { code: 'KRW', name: 'Won Korea', flag: '🇰🇷' },
+  { code: 'BND', name: 'Dolar Brunei', flag: '🇧🇳' },
+  { code: 'CHF', name: 'Franc Swiss', flag: '🇨🇭' },
+  { code: 'HKD', name: 'Dolar Hong Kong', flag: '🇭🇰' },
+  { code: 'TWD', name: 'Dolar Taiwan', flag: '🇹🇼' },
+  { code: 'AED', name: 'Dirham UEA', flag: '🇦🇪' },
+  { code: 'QAR', name: 'Riyal Qatar', flag: '🇶🇦' },
+  { code: 'KWD', name: 'Dinar Kuwait', flag: '🇰🇼' },
+  { code: 'BHD', name: 'Dinar Bahrain', flag: '🇧🇭' },
+  { code: 'OMR', name: 'Rial Oman', flag: '🇴🇲' },
+  { code: 'NOK', name: 'Krone Norwegia', flag: '🇳🇴' },
+  { code: 'PLN', name: 'Zloty Polandia', flag: '🇵🇱' },
+  { code: 'NZD', name: 'Dolar Selandia Baru', flag: '🇳🇿' },
+  { code: 'CAD', name: 'Dolar Kanada', flag: '🇨🇦' },
+  { code: 'THB', name: 'Baht Thailand', flag: '🇹🇭' },
 ];
 
 export type KursData = { rates: Record<string, number>; unix: number };

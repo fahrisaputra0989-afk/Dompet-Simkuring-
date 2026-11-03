@@ -222,6 +222,55 @@ export default function PengaturanScreen() {
     }
   };
 
+  const doReset = async () => {
+    setBusy(true);
+    try {
+      await db.execAsync('PRAGMA foreign_keys = OFF;');
+      const tables = await db.getAllAsync<{ name: string }>(
+        "SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+      );
+      await db.withTransactionAsync(async () => {
+        for (const t of tables) {
+          if (t.name === 'categories') {
+            await db.execAsync('DELETE FROM categories WHERE is_default = 0');
+            await db.execAsync('UPDATE categories SET is_archived = 0');
+          } else {
+            await db.execAsync('DELETE FROM "' + t.name + '"');
+          }
+        }
+      });
+      await db.execAsync('PRAGMA foreign_keys = ON;');
+      Alert.alert('Berhasil', 'Semua data sudah direset. Buka Beranda untuk melihat hasilnya.');
+    } catch (e) {
+      try {
+        await db.execAsync('PRAGMA foreign_keys = ON;');
+      } catch {}
+      Alert.alert('Gagal reset', String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onReset = () => {
+    if (busy) return;
+    Alert.alert(
+      'Reset semua data?',
+      'Semua dompet, transaksi, anggaran, tabungan, dan transaksi berulang akan DIHAPUS permanen. Disarankan Cadangkan data dulu.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Lanjut',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Yakin?', 'Tindakan ini tidak bisa dibatalkan.', [
+              { text: 'Batal', style: 'cancel' },
+              { text: 'Hapus semua', style: 'destructive', onPress: doReset },
+            ]),
+        },
+      ]
+    );
+  };
+
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
       <T v="caption" muted style={{ marginBottom: 8 }}>
@@ -360,6 +409,13 @@ export default function PengaturanScreen() {
         title="Pulihkan data"
         desc="Pilih file cadangan (.db) untuk mengembalikan data"
         onPress={onRestore}
+        busy={busy}
+      />
+      <Row
+        icon="trash-outline"
+        title="Reset semua data"
+        desc="Hapus semua data, kembali seperti install baru"
+        onPress={onReset}
         busy={busy}
       />
       <View style={{ height: 10 }} />

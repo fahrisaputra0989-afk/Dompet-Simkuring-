@@ -7,6 +7,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
 import { useNavigation } from '@react-navigation/native';
+import { useLock } from '../context/Lock';
 import { ACCENTS } from '../theme/colors';
 import { useAccent } from '../context/Accent';
 import T from '../components/T';
@@ -99,6 +100,7 @@ function Row({
 export default function PengaturanScreen() {
   const db = useSQLiteContext();
   const navigation = useNavigation();
+  const lock = useLock();
   const colors = useColors();
   const { accent, setAccent, mode, setMode } = useAccent();
   const [busy, setBusy] = useState(false);
@@ -314,6 +316,17 @@ export default function PengaturanScreen() {
           })}
         </ScrollView>
       </View>
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        Keamanan
+      </T>
+      <Row
+        icon="lock-closed-outline"
+        title="Kunci aplikasi"
+        desc={lock.enabled ? 'Aktif, minta PIN saat dibuka' : 'Nonaktif, lindungi dengan PIN atau sidik jari'}
+        onPress={() => navigation.navigate('Keamanan' as never)}
+        busy={false}
+      />
+      <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
         Otomatis
       </T>

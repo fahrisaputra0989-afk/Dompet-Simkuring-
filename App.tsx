@@ -17,11 +17,13 @@ import AnggaranScreen from './src/screens/AnggaranScreen';
 import TabunganScreen from './src/screens/TabunganScreen';
 import PengaturanScreen from './src/screens/PengaturanScreen';
 import RecurringScreen from './src/screens/RecurringScreen';
+import KeamananScreen from './src/screens/KeamananScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { runRecurring } from './src/db/recurringRepo';
 import { useColors } from './src/theme/useColors';
 import { AccentProvider } from './src/context/Accent';
+import { LockProvider } from './src/context/Lock';
 import { font } from './src/theme/fonts';
 
 async function initDb(db: SQLiteDatabase) {
@@ -67,6 +69,7 @@ function AppInner() {
 
   return (
     <SafeAreaProvider>
+    <LockProvider>
     <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
       <QuickAddProvider>
         <NavigationContainer theme={theme}>
@@ -76,11 +79,13 @@ function AppInner() {
             <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
             <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: 'Pengaturan', ...header }} />
             <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: 'Transaksi Berulang', ...header }} />
+            <Stack.Screen name="Keamanan" component={KeamananScreen} options={{ title: 'Keamanan', ...header }} />
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>
       </QuickAddProvider>
     </SQLiteProvider>
+    </LockProvider>
     </SafeAreaProvider>
   );
 }

@@ -12,7 +12,7 @@ import { useQuickAdd } from '../context/QuickAdd';
 import BerandaScreen from '../screens/BerandaScreen';
 import TransaksiScreen from '../screens/TransaksiScreen';
 import DompetScreen from '../screens/DompetScreen';
-import AnalisisScreen from '../screens/AnalisisScreen';
+import AnalisisPasarScreen from '../screens/AnalisisPasarScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -26,7 +26,7 @@ function withRefresh(Screen: ComponentType<any>) {
 const Beranda = withRefresh(BerandaScreen);
 const Transaksi = withRefresh(TransaksiScreen);
 const Dompet = withRefresh(DompetScreen);
-const Analisis = withRefresh(AnalisisScreen);
+const Analisis = withRefresh(AnalisisPasarScreen);
 
 const ICONS: Record<string, [string, string]> = {
   Beranda: ['home', 'home-outline'],
@@ -69,7 +69,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
           color={focused ? colors.primary : colors.muted}
           style={{ fontSize: 11, marginTop: 2, fontFamily: focused ? font.bold : font.medium }}
         >
-          {route.name}
+          {route.name === 'Analisis' ? 'Analisis' : route.name}
         </T>
       </Pressable>
     );
@@ -151,7 +151,7 @@ export default function RootTabs() {
       <Tab.Screen name="Beranda" component={Beranda} options={{ headerShown: false }} />
       <Tab.Screen name="Transaksi" component={Transaksi} />
       <Tab.Screen name="Dompet" component={Dompet} />
-      <Tab.Screen name="Analisis" component={Analisis} />
+      <Tab.Screen name="Analisis" component={Analisis} options={{ headerShown: false }} />
     </Tab.Navigator>
   );
 }

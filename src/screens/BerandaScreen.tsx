@@ -161,7 +161,7 @@ export default function BerandaScreen() {
 
       {/* Pasar */}
       <Pressable
-        onPress={() => navigation.navigate('PasarMarket' as never)}
+        onPress={() => navigation.navigate('Tabs' as never, { screen: 'Analisis', params: { segment: 'pasar' } } as never)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',

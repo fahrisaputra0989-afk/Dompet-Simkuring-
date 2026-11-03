@@ -159,6 +159,42 @@ export default function BerandaScreen() {
         <SavingsSummaryCard />
       </View>
 
+      {/* Pasar */}
+      <Pressable
+        onPress={() => navigation.navigate('PasarMarket' as never)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 20,
+          padding: 14,
+          marginBottom: 20,
+        }}
+      >
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginRight: 12,
+          }}
+        >
+          <Ionicons name="trending-up" size={22} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T v="label">Pasar</T>
+          <T v="caption" muted>
+            Kurs, saham, dan kripto
+          </T>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
+
       {/* Transaksi terbaru */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <T v="title">Transaksi terbaru</T>

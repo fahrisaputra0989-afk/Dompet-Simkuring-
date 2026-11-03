@@ -19,6 +19,7 @@ import PengaturanScreen from './src/screens/PengaturanScreen';
 import RecurringScreen from './src/screens/RecurringScreen';
 import KeamananScreen from './src/screens/KeamananScreen';
 import NotifikasiScreen from './src/screens/NotifikasiScreen';
+import PasarScreen from './src/screens/PasarScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
 import { runRecurring } from './src/db/recurringRepo';
@@ -86,6 +87,7 @@ function AppInner() {
             <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: 'Transaksi Berulang', ...header }} />
             <Stack.Screen name="Keamanan" component={KeamananScreen} options={{ title: 'Keamanan', ...header }} />
             <Stack.Screen name="Notifikasi" component={NotifikasiScreen} options={{ title: 'Notifikasi', ...header }} />
+            <Stack.Screen name="PasarMarket" component={PasarScreen} options={{ title: 'Pasar', ...header }} />
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>

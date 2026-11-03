@@ -6,6 +6,7 @@ import { useColors } from '../theme/useColors';
 import { formatRupiah } from '../utils/format';
 import {
   getRange,
+  todayStr,
   previousRange,
   isValidDate,
   parseDate,
@@ -292,6 +293,42 @@ export default function AnalisisScreen() {
           </Text>
         )}
       </View>
+
+      {cats.length > 0 && range && (() => {
+        const lines: string[] = [];
+        const top = cats[0];
+        const topPct = totals.expense > 0 ? Math.round((top.total / totals.expense) * 100) : 0;
+        lines.push(`${top.name} adalah pengeluaran terbesar (${topPct}% dari total).`);
+        let best: { name: string; diff: number; pct: number; prev: number } | null = null;
+        for (const c of cats) {
+          const p = prevCats.find((x) => x.name === c.name);
+          if (!p || p.total <= 0) continue;
+          const diff = c.total - p.total;
+          const pct = Math.round((Math.abs(diff) / p.total) * 100);
+          if (pct >= 20 && Math.abs(diff) >= 10000 && (!best || Math.abs(diff) > Math.abs(best.diff))) {
+            best = { name: c.name, diff, pct, prev: p.total };
+          }
+        }
+        if (best) {
+          lines.push(best.prev >= 20000 && best.pct <= 200 ? `${best.name} ${best.diff > 0 ? "naik" : "turun"} ${best.pct}% dibanding periode sebelumnya.` : `${best.name} ${best.diff > 0 ? "naik" : "turun"} ${formatRupiah(Math.abs(best.diff))} dibanding periode sebelumnya.`);
+        }
+        const endStr = range.end < todayStr() ? range.end : todayStr();
+        const days = Math.max(
+          1,
+          Math.round((parseDate(endStr).getTime() - parseDate(range.start).getTime()) / 86400000) + 1
+        );
+        lines.push(`Rata-rata pengeluaran ${formatRupiah(Math.round(totals.expense / days))} per hari.`);
+        return (
+          <View style={card}>
+            <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 8 }}>Insight</Text>
+            {lines.map((l, i) => (
+              <Text key={i} style={{ color: colors.text, marginBottom: 6 }}>
+                {l}
+              </Text>
+            ))}
+          </View>
+        );
+      })()}
 
       <View style={card}>
         <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 8 }}>

@@ -21,6 +21,7 @@ const WHATS_NEW = [
   'Analisis dengan grafik, perbandingan periode, dan insight',
   'Pasar: kurs, saham IDX, dan kripto dengan cache offline',
   'Kunci aplikasi, notifikasi, serta cadangkan dan pulihkan data',
+  'Pembaruan langsung dari dalam aplikasi',
 ];
 
 export default function TentangScreen() {

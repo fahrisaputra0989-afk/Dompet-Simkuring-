@@ -11,7 +11,6 @@ import {
   requestNotifPermission,
   syncNotifications,
   checkBudgetAlerts,
-  sendTestNotification,
   type NotifFlag,
 } from '../utils/notify';
 
@@ -54,23 +53,6 @@ export default function NotifikasiScreen() {
     try {
       await syncNotifications(db, true);
     } catch {}
-  };
-
-  const onTest = async () => {
-    try {
-      const ok = await requestNotifPermission();
-      if (!ok) {
-        Alert.alert('Izin notifikasi ditolak', 'Aktifkan izin notifikasi di Setelan HP dulu.');
-        return;
-      }
-      await sendTestNotification();
-      Alert.alert(
-        'Notifikasi uji dikirim',
-        'Harusnya muncul sekitar 3 detik lagi. Kalau tidak muncul, cek izin notifikasi dan pengaturan hemat baterai di HP.'
-      );
-    } catch (e) {
-      Alert.alert('Gagal mengirim notifikasi uji', String(e));
-    }
   };
 
   const row = (
@@ -160,21 +142,6 @@ export default function NotifikasiScreen() {
             </View>
           )}
 
-          <Pressable
-            onPress={onTest}
-            style={{
-              marginTop: 10,
-              alignItems: 'center',
-              paddingVertical: 12,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderColor: colors.primary,
-            }}
-          >
-            <T v="label" color={colors.primary}>
-              Kirim notifikasi uji
-            </T>
-          </Pressable>
         </>
       )}
 

@@ -94,14 +94,6 @@ export async function requestNotifPermission(): Promise<boolean> {
   }
 }
 
-export async function sendTestNotification() {
-  await ensureChannel();
-  await Notifications.scheduleNotificationAsync({
-    content: { title: 'Tes notifikasi', body: 'Kalau ini muncul, notifikasi MyWallet sudah bekerja.' },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CH },
-  });
-}
-
 // ---------- notifikasi terjadwal ----------
 
 type Planned = { when: Date; title: string; body: string };

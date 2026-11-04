@@ -21,6 +21,18 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Cocokkan tag dengan versi di app.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VER=$(node -p "require('./app.json').expo.version")
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          if [ "v$VER" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME tidak cocok dengan version $VER di app.json"
+            exit 1
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -66,3 +78,35 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: out/MyWallet.apk
+
+      - name: Rilis ke repo publik dan perbarui version.json
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          REPO=fahrisaputra0989-afk/MyWallet-releases
+          export SHA=$(sha256sum out/MyWallet.apk | cut -d' ' -f1)
+          export APK_URL="https://github.com/$REPO/releases/download/$GITHUB_REF_NAME/MyWallet.apk"
+          if gh release view "$GITHUB_REF_NAME" --repo "$REPO" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/MyWallet.apk --clobber --repo "$REPO"
+          else
+            gh release create "$GITHUB_REF_NAME" out/MyWallet.apk --repo "$REPO" --title "MyWallet $VER" --notes "MyWallet $VER"
+          fi
+          node -e '
+            const o = {
+              versionCode: Number(process.env.CODE),
+              versionName: process.env.VER,
+              apkUrl: process.env.APK_URL,
+              sha256: process.env.SHA,
+              notes_id: "MyWallet v" + process.env.VER,
+              notes: "MyWallet v" + process.env.VER
+            };
+            require("fs").writeFileSync("version.json", JSON.stringify(o, null, 2) + "\n");
+          '
+          B64=$(base64 -w0 version.json)
+          CUR=$(gh api "repos/$REPO/contents/version.json" --jq .sha 2>/dev/null || true)
+          if [ -n "$CUR" ]; then
+            gh api -X PUT "repos/$REPO/contents/version.json" -f message="version.json v$VER" -f content="$B64" -f sha="$CUR"
+          else
+            gh api -X PUT "repos/$REPO/contents/version.json" -f message="version.json v$VER" -f content="$B64"
+          fi

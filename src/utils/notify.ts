@@ -70,7 +70,7 @@ async function ensureChannel() {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync(CH, {
-      name: 'MyWallet',
+      name: 'Dompet Simkuring',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   } catch {}
@@ -130,7 +130,7 @@ async function planDue(db: SQLiteDatabase, today: string): Promise<Planned[]> {
     const name = r.note || r.category_name || 'Transaksi';
     const income = r.type === 'income';
     const body =
-      name + ': ' + (income ? '+' : '-') + formatRupiah(r.amount) + '. Dicatat otomatis saat MyWallet dibuka.';
+      name + ': ' + (income ? '+' : '-') + formatRupiah(r.amount) + '. Dicatat otomatis saat Dompet Simkuring dibuka.';
     let d = r.next_date;
     let kept = 0;
     let guard = 0;

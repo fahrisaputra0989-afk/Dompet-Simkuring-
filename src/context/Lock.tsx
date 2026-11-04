@@ -137,7 +137,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
     authBusy.current = true;
     try {
       const r = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Buka MyWallet',
+        promptMessage: 'Buka Dompet Simkuring',
         cancelLabel: 'Pakai PIN',
         disableDeviceFallback: true,
       });
@@ -262,7 +262,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
                   <Ionicons name="lock-closed" size={28} color={colors.primary} />
                 </View>
                 <PinPad
-                  title="MyWallet terkunci"
+                  title="Dompet Simkuring terkunci"
                   subtitle="Masukkan PIN untuk membuka"
                   error={err}
                   onComplete={onPin}

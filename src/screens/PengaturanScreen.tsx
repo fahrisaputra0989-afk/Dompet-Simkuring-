@@ -114,11 +114,11 @@ export default function PengaturanScreen() {
         return;
       }
       const data = await db.serializeAsync();
-      const uri = `${FileSystem.cacheDirectory}mywallet-${todayStr()}.db`;
+      const uri = `${FileSystem.cacheDirectory}dompet-simkuring-${todayStr()}.db`;
       await FileSystem.writeAsStringAsync(uri, toBase64(data), {
         encoding: FileSystem.EncodingType.Base64,
       });
-      await Sharing.shareAsync(uri, { dialogTitle: 'Simpan cadangan MyWallet' });
+      await Sharing.shareAsync(uri, { dialogTitle: 'Simpan cadangan Dompet Simkuring' });
     } catch (e) {
       Alert.alert('Gagal membuat cadangan', String(e));
     } finally {
@@ -143,7 +143,7 @@ export default function PengaturanScreen() {
         "SELECT name FROM bak.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
       );
       if (!v || v.user_version < 1 || bakTables.length === 0) {
-        throw new Error('File ini bukan cadangan dari MyWallet (versi=' + (v ? v.user_version : 'null') + ', tabel=' + bakTables.length + ')');
+        throw new Error('File ini bukan cadangan dari Dompet Simkuring (versi=' + (v ? v.user_version : 'null') + ', tabel=' + bakTables.length + ')');
       }
       const cur = await db.getFirstAsync<{ user_version: number }>('PRAGMA main.user_version');
       if (v.user_version > (cur?.user_version ?? 0)) {

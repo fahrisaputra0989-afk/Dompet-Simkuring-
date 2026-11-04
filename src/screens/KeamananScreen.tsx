@@ -136,7 +136,7 @@ export default function KeamananScreen() {
         <T v="title">{lock.enabled ? 'Kunci aplikasi aktif' : 'Kunci aplikasi nonaktif'}</T>
         <T v="body" muted style={{ textAlign: 'center', marginTop: 4 }}>
           {lock.enabled
-            ? 'MyWallet minta PIN setiap dibuka.'
+            ? 'Dompet Simkuring minta PIN setiap dibuka.'
             : 'Lindungi data keuanganmu dengan PIN 6 digit.'}
         </T>
       </Card>

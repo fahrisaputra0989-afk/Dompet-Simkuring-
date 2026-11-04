@@ -93,7 +93,7 @@ export default function TentangScreen() {
         >
           <Ionicons name="wallet-outline" size={42} color="#FFFFFF" />
         </View>
-        <T v="title">MyWallet</T>
+        <T v="title">Dompet Simkuring</T>
         <T v="caption" muted style={{ textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }}>
           Aplikasi ini dibuat untuk memudahkan pencatatan transaksi keuangan pribadi maupun kelompok supaya lebih terencana dan tercatat dengan baik.
         </T>
@@ -121,7 +121,7 @@ export default function TentangScreen() {
       <Card>
         <T v="label">Pembaruan</T>
         <T v="caption" muted style={{ marginTop: 2, marginBottom: 12 }}>
-          {upStatus || 'Cek apakah ada versi MyWallet yang lebih baru.'}
+          {upStatus || 'Cek apakah ada versi Dompet Simkuring yang lebih baru.'}
         </T>
         <Pressable
           onPress={onCek}
@@ -160,7 +160,7 @@ export default function TentangScreen() {
         <View style={{ flexDirection: 'row' }}>
           <Pressable
             onPress={() =>
-              open('mailto:' + EMAIL + '?subject=' + encodeURIComponent('Laporan masalah MyWallet v' + version))
+              open('mailto:' + EMAIL + '?subject=' + encodeURIComponent('Laporan masalah Dompet Simkuring v' + version))
             }
             style={{
               flex: 1,

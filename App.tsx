@@ -2,6 +2,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import {
@@ -29,6 +30,7 @@ import { useColors } from './src/theme/useColors';
 import { AccentProvider } from './src/context/Accent';
 import { LockProvider } from './src/context/Lock';
 import { font } from './src/theme/fonts';
+import AnimatedSplash from './src/components/AnimatedSplash';
 
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
@@ -52,8 +54,7 @@ function AppInner() {
   });
   const scheme = useColorScheme();
   const colors = useColors();
-
-  if (!loaded) return null;
+  const [splashDone, setSplashDone] = useState(false);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {
@@ -75,6 +76,8 @@ function AppInner() {
   };
 
   return (
+    <>
+    {loaded && (
     <SafeAreaProvider>
     <LockProvider>
     <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
@@ -97,6 +100,9 @@ function AppInner() {
     </SQLiteProvider>
     </LockProvider>
     </SafeAreaProvider>
+    )}
+    {!splashDone && <AnimatedSplash ready={loaded} onFinish={() => setSplashDone(true)} />}
+    </>
   );
 }
 

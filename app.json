@@ -12,6 +12,7 @@
     "android": {
       "package": "com.mufhri.mywallet",
       "versionCode": 1,
+      "permissions": ["REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",

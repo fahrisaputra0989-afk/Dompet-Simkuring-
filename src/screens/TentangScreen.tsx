@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import { useColors } from '../theme/useColors';
 import T from '../components/T';
 import Card from '../components/Card';
+import { useState } from 'react';
+import { checkUpdate, downloadAndInstall } from '../utils/updater';
 
 const EMAIL = 'hoshiumifahri@gmail.com';
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
@@ -24,6 +26,48 @@ const WHATS_NEW = [
 export default function TentangScreen() {
   const colors = useColors();
   const version = Constants.expoConfig?.version ?? '1.0.0';
+  const [upStatus, setUpStatus] = useState('');
+  const [upBusy, setUpBusy] = useState(false);
+
+  const onCek = async () => {
+    if (upBusy) return;
+    setUpBusy(true);
+    setUpStatus('Memeriksa pembaruan...');
+    try {
+      const info = await checkUpdate();
+      if (!info) {
+        setUpStatus('Kamu sudah memakai versi terbaru.');
+        setUpBusy(false);
+        return;
+      }
+      setUpStatus('');
+      setUpBusy(false);
+      Alert.alert(
+        'Versi ' + info.versionName + ' tersedia',
+        (info.notes ? info.notes + '\n\n' : '') + 'Unduh dan pasang sekarang? Datamu tetap aman.',
+        [
+          { text: 'Nanti', style: 'cancel' },
+          {
+            text: 'Perbarui',
+            onPress: async () => {
+              setUpBusy(true);
+              setUpStatus('Mengunduh 0%');
+              try {
+                await downloadAndInstall(info, (p) => setUpStatus('Mengunduh ' + Math.round(p * 100) + '%'));
+                setUpStatus('Ikuti layar pemasangan Android.');
+              } catch (e) {
+                setUpStatus('Gagal: ' + (e instanceof Error ? e.message : 'kesalahan tidak diketahui'));
+              }
+              setUpBusy(false);
+            },
+          },
+        ]
+      );
+    } catch (e) {
+      setUpStatus('Gagal memeriksa: ' + (e instanceof Error ? e.message : 'kesalahan tidak diketahui'));
+      setUpBusy(false);
+    }
+  };
 
   const open = (url: string) => {
     Linking.openURL(url).catch(() => Alert.alert('Gagal membuka tautan', url));
@@ -71,6 +115,28 @@ export default function TentangScreen() {
             </T>
           </View>
         ))}
+      </Card>
+
+      <Card>
+        <T v="label">Pembaruan</T>
+        <T v="caption" muted style={{ marginTop: 2, marginBottom: 12 }}>
+          {upStatus || 'Cek apakah ada versi MyWallet yang lebih baru.'}
+        </T>
+        <Pressable
+          onPress={onCek}
+          disabled={upBusy}
+          style={{
+            paddingVertical: 12,
+            borderRadius: 14,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            opacity: upBusy ? 0.6 : 1,
+          }}
+        >
+          <T v="label" color="#FFFFFF">
+            {upBusy ? 'Sedang diproses...' : 'Cek pembaruan'}
+          </T>
+        </Pressable>
       </Card>
 
       <Card>

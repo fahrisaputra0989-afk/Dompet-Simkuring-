@@ -83,7 +83,7 @@ function AppInner() {
     <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
       <QuickAddProvider>
         <NavigationContainer theme={theme}>
-          <Stack.Navigator>
+          <Stack.Navigator screenOptions={{ animation: 'slide_from_right' }}>
             <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
             <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
             <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />

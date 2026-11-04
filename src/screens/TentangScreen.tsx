@@ -48,7 +48,7 @@ export default function TentangScreen() {
         >
           <Ionicons name="wallet-outline" size={42} color="#FFFFFF" />
         </View>
-        <T v="title">DompetKu</T>
+        <T v="title">MyWallet</T>
         <T v="caption" muted style={{ textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }}>
           Aplikasi ini dibuat untuk memudahkan pencatatan transaksi keuangan pribadi maupun kelompok supaya lebih terencana dan tercatat dengan baik.
         </T>
@@ -93,7 +93,7 @@ export default function TentangScreen() {
         <View style={{ flexDirection: 'row' }}>
           <Pressable
             onPress={() =>
-              open('mailto:' + EMAIL + '?subject=' + encodeURIComponent('Laporan masalah DompetKu v' + version))
+              open('mailto:' + EMAIL + '?subject=' + encodeURIComponent('Laporan masalah MyWallet v' + version))
             }
             style={{
               flex: 1,

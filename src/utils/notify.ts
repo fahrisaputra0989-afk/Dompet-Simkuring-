@@ -70,7 +70,7 @@ async function ensureChannel() {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync(CH, {
-      name: 'DompetKu',
+      name: 'MyWallet',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   } catch {}
@@ -97,7 +97,7 @@ export async function requestNotifPermission(): Promise<boolean> {
 export async function sendTestNotification() {
   await ensureChannel();
   await Notifications.scheduleNotificationAsync({
-    content: { title: 'Tes notifikasi', body: 'Kalau ini muncul, notifikasi DompetKu sudah bekerja.' },
+    content: { title: 'Tes notifikasi', body: 'Kalau ini muncul, notifikasi MyWallet sudah bekerja.' },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CH },
   });
 }
@@ -138,7 +138,7 @@ async function planDue(db: SQLiteDatabase, today: string): Promise<Planned[]> {
     const name = r.note || r.category_name || 'Transaksi';
     const income = r.type === 'income';
     const body =
-      name + ': ' + (income ? '+' : '-') + formatRupiah(r.amount) + '. Dicatat otomatis saat DompetKu dibuka.';
+      name + ': ' + (income ? '+' : '-') + formatRupiah(r.amount) + '. Dicatat otomatis saat MyWallet dibuka.';
     let d = r.next_date;
     let kept = 0;
     let guard = 0;

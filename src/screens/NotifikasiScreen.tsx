@@ -122,7 +122,7 @@ export default function NotifikasiScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      {row('notifications-outline', 'Aktifkan notifikasi', 'Pengingat dan peringatan dari DompetKu', 'on')}
+      {row('notifications-outline', 'Aktifkan notifikasi', 'Pengingat dan peringatan dari MyWallet', 'on')}
 
       {s.on && (
         <>
@@ -179,7 +179,7 @@ export default function NotifikasiScreen() {
       )}
 
       <T v="caption" muted style={{ marginTop: 18, textAlign: 'center' }}>
-        Transaksi berulang tetap dicatat otomatis saat DompetKu dibuka. Notifikasi hanya pengingat.
+        Transaksi berulang tetap dicatat otomatis saat MyWallet dibuka. Notifikasi hanya pengingat.
       </T>
     </ScrollView>
   );

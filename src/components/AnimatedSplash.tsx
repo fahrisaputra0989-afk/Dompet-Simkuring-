@@ -53,7 +53,7 @@ export default function AnimatedSplash({ ready, onFinish }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 10, elevation: 10 },
+  root: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 10, elevation: 10 },
   logo: { width: 200, height: 200 },
   name: { position: 'absolute', top: '50%', marginTop: 118, fontSize: 18, fontWeight: '700', letterSpacing: 0.5, color: '#16834A' },
 });

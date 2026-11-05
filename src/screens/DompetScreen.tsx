@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, TextInput, Pressable, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -47,7 +48,7 @@ export default function DompetScreen() {
 
   const onAdd = async () => {
     if (!name.trim()) {
-      Alert.alert('Nama dompet wajib diisi');
+      appAlert('Nama dompet wajib diisi');
       return;
     }
     await addWallet(db, name, type, parseRupiah(balance));
@@ -59,7 +60,7 @@ export default function DompetScreen() {
   };
 
   const onArchive = (w: Wallet) => {
-    Alert.alert('Arsipkan dompet?', `"${w.name}" disembunyikan, riwayatnya tetap aman.`, [
+    appAlert('Arsipkan dompet?', `"${w.name}" disembunyikan, riwayatnya tetap aman.`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Arsipkan',

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -30,8 +31,8 @@ export default function AnggaranScreen() {
 
   const onSave = async () => {
     const nominal = parseRupiah(limit);
-    if (!categoryId) return Alert.alert('Pilih kategori dulu');
-    if (nominal <= 0) return Alert.alert('Batas anggaran harus lebih dari nol');
+    if (!categoryId) return appAlert('Pilih kategori dulu');
+    if (nominal <= 0) return appAlert('Batas anggaran harus lebih dari nol');
     await saveBudget(db, categoryId, monthPrefix(), nominal);
     setCategoryId(null);
     setLimit('');
@@ -44,7 +45,7 @@ export default function AnggaranScreen() {
   };
 
   const onDelete = (b: BudgetRow) => {
-    Alert.alert('Hapus anggaran?', `Anggaran "${b.category_name}" dihapus. Transaksi tetap aman.`, [
+    appAlert('Hapus anggaran?', `Anggaran "${b.category_name}" dihapus. Transaksi tetap aman.`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',

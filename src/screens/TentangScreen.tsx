@@ -1,4 +1,5 @@
-import { View, Pressable, ScrollView, Linking, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Linking } from 'react-native';
+import { appAlert } from '../components/AppDialog';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useColors } from '../theme/useColors';
@@ -43,7 +44,7 @@ export default function TentangScreen() {
       }
       setUpStatus('');
       setUpBusy(false);
-      Alert.alert(
+      appAlert(
         'Versi ' + info.versionName + ' tersedia',
         (info.notes ? info.notes + '\n\n' : '') + 'Unduh dan pasang sekarang? Datamu tetap aman.',
         [
@@ -71,7 +72,7 @@ export default function TentangScreen() {
   };
 
   const open = (url: string) => {
-    Linking.openURL(url).catch(() => Alert.alert('Gagal membuka tautan', url));
+    Linking.openURL(url).catch(() => appAlert('Gagal membuka tautan', url));
   };
 
   return (

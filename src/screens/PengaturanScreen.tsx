@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Pressable, ScrollView, Alert } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -110,7 +111,7 @@ export default function PengaturanScreen() {
     setBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Berbagi file tidak tersedia di perangkat ini');
+        appAlert('Berbagi file tidak tersedia di perangkat ini');
         return;
       }
       const data = await db.serializeAsync();
@@ -120,7 +121,7 @@ export default function PengaturanScreen() {
       });
       await Sharing.shareAsync(uri, { dialogTitle: 'Simpan cadangan Dompet Simkuring' });
     } catch (e) {
-      Alert.alert('Gagal membuat cadangan', String(e));
+      appAlert('Gagal membuat cadangan', String(e));
     } finally {
       setBusy(false);
     }
@@ -179,12 +180,12 @@ export default function PengaturanScreen() {
         }
       });
       await db.execAsync('PRAGMA foreign_keys = ON;');
-      Alert.alert('Berhasil', 'Data berhasil dipulihkan. Buka Beranda untuk melihat hasilnya.');
+      appAlert('Berhasil', 'Data berhasil dipulihkan. Buka Beranda untuk melihat hasilnya.');
     } catch (e) {
       try {
         await db.execAsync('PRAGMA foreign_keys = ON;');
       } catch {}
-      Alert.alert('Gagal memulihkan data', String(e));
+      appAlert('Gagal memulihkan data', String(e));
     } finally {
       if (attached) {
         try {
@@ -209,7 +210,7 @@ export default function PengaturanScreen() {
       });
       if (pick.canceled) return;
       const uri = pick.assets[0].uri;
-      Alert.alert(
+      appAlert(
         'Pulihkan data?',
         'Semua data sekarang akan DIGANTI dengan isi file cadangan. Lanjut?',
         [
@@ -218,7 +219,7 @@ export default function PengaturanScreen() {
         ]
       );
     } catch (e) {
-      Alert.alert('Gagal memilih file', String(e));
+      appAlert('Gagal memilih file', String(e));
     }
   };
 
@@ -240,12 +241,12 @@ export default function PengaturanScreen() {
         }
       });
       await db.execAsync('PRAGMA foreign_keys = ON;');
-      Alert.alert('Berhasil', 'Semua data sudah direset. Buka Beranda untuk melihat hasilnya.');
+      appAlert('Berhasil', 'Semua data sudah direset. Buka Beranda untuk melihat hasilnya.');
     } catch (e) {
       try {
         await db.execAsync('PRAGMA foreign_keys = ON;');
       } catch {}
-      Alert.alert('Gagal reset', String(e));
+      appAlert('Gagal reset', String(e));
     } finally {
       setBusy(false);
     }
@@ -253,7 +254,7 @@ export default function PengaturanScreen() {
 
   const onReset = () => {
     if (busy) return;
-    Alert.alert(
+    appAlert(
       'Reset semua data?',
       'Semua dompet, transaksi, anggaran, tabungan, dan transaksi berulang akan DIHAPUS permanen. Disarankan Cadangkan data dulu.',
       [
@@ -262,7 +263,7 @@ export default function PengaturanScreen() {
           text: 'Lanjut',
           style: 'destructive',
           onPress: () =>
-            Alert.alert('Yakin?', 'Tindakan ini tidak bisa dibatalkan.', [
+            appAlert('Yakin?', 'Tindakan ini tidak bisa dibatalkan.', [
               { text: 'Batal', style: 'cancel' },
               { text: 'Hapus semua', style: 'destructive', onPress: doReset },
             ]),

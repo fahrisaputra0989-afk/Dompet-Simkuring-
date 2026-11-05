@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Pressable, ScrollView, Alert, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
@@ -37,7 +38,7 @@ export default function KeamananScreen() {
       if (flow === 'disable') {
         await lock.disable();
         setFlow(null);
-        Alert.alert('Kunci aplikasi dimatikan');
+        appAlert('Kunci aplikasi dimatikan');
       } else {
         setStep('new');
       }
@@ -59,16 +60,16 @@ export default function KeamananScreen() {
       await lock.setPin(pin);
       const wasChange = flow === 'change';
       setFlow(null);
-      Alert.alert('Berhasil', wasChange ? 'PIN berhasil diganti.' : 'Kunci aplikasi aktif.');
+      appAlert('Berhasil', wasChange ? 'PIN berhasil diganti.' : 'Kunci aplikasi aktif.');
     } catch (e) {
-      Alert.alert('Gagal menyimpan PIN', String(e));
+      appAlert('Gagal menyimpan PIN', String(e));
     }
   };
 
   const onBioToggle = async (v: boolean) => {
     const ok = await lock.toggleBio(v);
     if (v && !ok) {
-      Alert.alert(
+      appAlert(
         'Sidik jari tidak aktif',
         'Biometrik belum diatur di HP ini, atau verifikasinya dibatalkan.'
       );

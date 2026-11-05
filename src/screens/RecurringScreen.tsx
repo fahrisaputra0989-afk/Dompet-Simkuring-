@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -111,19 +112,19 @@ export default function RecurringScreen() {
 
   const onSave = async () => {
     if (amount <= 0) {
-      Alert.alert('Isi nominal dulu ya');
+      appAlert('Isi nominal dulu ya');
       return;
     }
     if (!walletId) {
-      Alert.alert('Pilih dompet dulu');
+      appAlert('Pilih dompet dulu');
       return;
     }
     if (!categoryId) {
-      Alert.alert('Pilih kategori dulu');
+      appAlert('Pilih kategori dulu');
       return;
     }
     if (!isValidDate(startDate)) {
-      Alert.alert('Tanggal mulai tidak valid', 'Pakai format TTTT-BB-HH, contoh 2026-12-25');
+      appAlert('Tanggal mulai tidak valid', 'Pakai format TTTT-BB-HH, contoh 2026-12-25');
       return;
     }
     try {
@@ -131,9 +132,9 @@ export default function RecurringScreen() {
       const n = await runRecurring(db);
       setAdding(false);
       await load();
-      if (n > 0) Alert.alert('Tersimpan', n + ' transaksi langsung dicatat sampai hari ini.');
+      if (n > 0) appAlert('Tersimpan', n + ' transaksi langsung dicatat sampai hari ini.');
     } catch (e) {
-      Alert.alert('Gagal menyimpan', String(e));
+      appAlert('Gagal menyimpan', String(e));
     }
   };
 
@@ -142,12 +143,12 @@ export default function RecurringScreen() {
       await setRuleActive(db, id, active);
       await load();
     } catch (e) {
-      Alert.alert('Gagal mengubah', String(e));
+      appAlert('Gagal mengubah', String(e));
     }
   };
 
   const onDelete = (r: RuleRow) => {
-    Alert.alert('Hapus aturan ini?', 'Transaksi yang sudah tercatat tidak ikut terhapus.', [
+    appAlert('Hapus aturan ini?', 'Transaksi yang sudah tercatat tidak ikut terhapus.', [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
@@ -157,7 +158,7 @@ export default function RecurringScreen() {
             await deleteRule(db, r.id);
             await load();
           } catch (e) {
-            Alert.alert('Gagal menghapus', String(e));
+            appAlert('Gagal menghapus', String(e));
           }
         },
       },

@@ -31,6 +31,7 @@ import { AccentProvider } from './src/context/Accent';
 import { LockProvider } from './src/context/Lock';
 import { font } from './src/theme/fonts';
 import AnimatedSplash from './src/components/AnimatedSplash';
+import DialogHost from './src/components/AppDialog';
 
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
@@ -96,6 +97,7 @@ function AppInner() {
           </Stack.Navigator>
           <StatusBar style="auto" />
         </NavigationContainer>
+        <DialogHost />
       </QuickAddProvider>
     </SQLiteProvider>
     </LockProvider>

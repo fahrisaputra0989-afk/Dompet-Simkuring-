@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -54,10 +55,10 @@ export default function TabunganScreen() {
 
   const onSaveGoal = async () => {
     const nominal = parseRupiah(target);
-    if (!name.trim()) return Alert.alert('Nama target wajib diisi');
-    if (nominal <= 0) return Alert.alert('Nominal target harus lebih dari nol');
+    if (!name.trim()) return appAlert('Nama target wajib diisi');
+    if (nominal <= 0) return appAlert('Nominal target harus lebih dari nol');
     const td = targetDate.trim();
-    if (td && !isValidDate(td)) return Alert.alert('Format tanggal harus YYYY-MM-DD', 'Contoh: 2027-06-30');
+    if (td && !isValidDate(td)) return appAlert('Format tanggal harus YYYY-MM-DD', 'Contoh: 2027-06-30');
 
     if (editingId) await updateGoal(db, editingId, name, nominal, td || null);
     else await addGoal(db, name, nominal, td || null);
@@ -73,7 +74,7 @@ export default function TabunganScreen() {
   };
 
   const onDeleteGoal = (g: Goal) => {
-    Alert.alert('Hapus target?', `"${g.name}" dan semua catatan kontribusinya akan dihapus.`, [
+    appAlert('Hapus target?', `"${g.name}" dan semua catatan kontribusinya akan dihapus.`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
@@ -93,9 +94,9 @@ export default function TabunganScreen() {
   const onContribute = async (type: 'deposit' | 'withdraw') => {
     if (!selected) return;
     const nominal = parseRupiah(cAmount);
-    if (nominal <= 0) return Alert.alert('Nominal harus lebih dari nol');
+    if (nominal <= 0) return appAlert('Nominal harus lebih dari nol');
     if (type === 'withdraw' && nominal > selected.saved) {
-      return Alert.alert('Penarikan melebihi progres', `Progres saat ini ${formatRupiah(selected.saved)}`);
+      return appAlert('Penarikan melebihi progres', `Progres saat ini ${formatRupiah(selected.saved)}`);
     }
     await addContribution(db, selected.id, type, nominal, todayStr(), cNote);
     setCAmount('');
@@ -105,7 +106,7 @@ export default function TabunganScreen() {
 
   const onDeleteContribution = (c: Contribution) => {
     if (!selected) return;
-    Alert.alert('Hapus catatan ini?', 'Progres akan dihitung ulang.', [
+    appAlert('Hapus catatan ini?', 'Progres akan dihitung ulang.', [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Pressable, ScrollView, Alert, Switch } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,7 +31,7 @@ export default function NotifikasiScreen() {
       if (k === 'on' && v) {
         const ok = await requestNotifPermission();
         if (!ok) {
-          Alert.alert(
+          appAlert(
             'Izin notifikasi ditolak',
             'Aktifkan izin notifikasi untuk aplikasi ini di Setelan HP, lalu coba lagi.'
           );
@@ -43,7 +44,7 @@ export default function NotifikasiScreen() {
       setS(getNotifSettings());
       await syncNotifications(db, true);
     } catch (e) {
-      Alert.alert('Gagal mengubah pengaturan', String(e));
+      appAlert('Gagal mengubah pengaturan', String(e));
     }
   };
 

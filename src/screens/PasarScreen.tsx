@@ -1,4 +1,5 @@
 import { useCallback, useContext, useRef, useState } from 'react';
+import { appAlert } from '../components/AppDialog';
 import { View, Pressable, ScrollView, TextInput, RefreshControl, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { HeaderHeightContext } from '@react-navigation/elements';
@@ -138,15 +139,15 @@ export default function PasarScreen() {
   const onAdd = async () => {
     const t = normTicker(tickerText);
     if (!t) {
-      Alert.alert('Kode saham tidak valid', 'Contoh: BBCA, TLKM, GOTO');
+      appAlert('Kode saham tidak valid', 'Contoh: BBCA, TLKM, GOTO');
       return;
     }
     if (watch.includes(t)) {
-      Alert.alert('Sudah ada di daftar pantauan');
+      appAlert('Sudah ada di daftar pantauan');
       return;
     }
     if (watch.length >= MAX_WATCH) {
-      Alert.alert('Daftar penuh', 'Maksimal ' + MAX_WATCH + ' saham. Hapus salah satu dulu.');
+      appAlert('Daftar penuh', 'Maksimal ' + MAX_WATCH + ' saham. Hapus salah satu dulu.');
       return;
     }
     setAdding(true);
@@ -157,14 +158,14 @@ export default function PasarScreen() {
       setQuotes((p) => ({ ...p, [t]: c }));
       setTickerText('');
     } catch (e) {
-      Alert.alert('Gagal menambah saham', msg(e));
+      appAlert('Gagal menambah saham', msg(e));
     } finally {
       setAdding(false);
     }
   };
 
   const onRemove = (t: string) => {
-    Alert.alert('Hapus ' + t + ' dari pantauan?', undefined, [
+    appAlert('Hapus ' + t + ' dari pantauan?', undefined, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',

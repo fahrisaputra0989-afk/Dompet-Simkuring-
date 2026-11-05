@@ -1,4 +1,4 @@
-import { View, Pressable, ScrollView, Linking } from 'react-native';
+import { View, Pressable, ScrollView, Linking, Image } from 'react-native';
 import { appAlert } from '../components/AppDialog';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
@@ -86,13 +86,14 @@ export default function TentangScreen() {
             width: 84,
             height: 84,
             borderRadius: 26,
+            overflow: 'hidden',
             backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 12,
           }}
         >
-          <Ionicons name="wallet-outline" size={42} color="#FFFFFF" />
+          <Image source={require('../../assets/icon.png')} style={{ width: '100%', height: '100%' }} />
         </View>
         <T v="title">Dompet Simkuring</T>
         <T v="caption" muted style={{ textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }}>

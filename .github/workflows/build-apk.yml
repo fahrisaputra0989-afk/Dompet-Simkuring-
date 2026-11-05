@@ -93,13 +93,14 @@ jobs:
             gh release create "$GITHUB_REF_NAME" out/MyWallet.apk --repo "$REPO" --title "MyWallet $VER" --notes "MyWallet $VER"
           fi
           node -e '
+            const rd = () => { try { return require("fs").readFileSync("catatan-rilis.txt", "utf8").trim(); } catch (e) { return "Dompet Simkuring v" + process.env.VER; } };
             const o = {
               versionCode: Number(process.env.CODE),
               versionName: process.env.VER,
               apkUrl: process.env.APK_URL,
               sha256: process.env.SHA,
-              notes_id: "MyWallet v" + process.env.VER,
-              notes: "MyWallet v" + process.env.VER
+              notes_id: rd(),
+              notes: rd()
             };
             require("fs").writeFileSync("version.json", JSON.stringify(o, null, 2) + "\n");
           '

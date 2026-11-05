@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dompet Simkuring",
     "slug": "mywallet",
-    "version": "1.0.1",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.mufhri.mywallet",
-      "versionCode": 2,
+      "versionCode": 4,
       "permissions": ["REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",

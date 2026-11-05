@@ -1,0 +1,4 @@
+Nama baru: Dompet Simkuring, dengan logo baru
+Animasi saat aplikasi dibuka dan saat pindah halaman
+Dialog peringatan baru yang lebih rapi dan mengikuti tema
+Nama file cadangan data kini memakai nama baru

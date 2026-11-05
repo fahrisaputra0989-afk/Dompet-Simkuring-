@@ -17,12 +17,10 @@ const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: 'mail-outline', url: 'mailto:' + EMAIL },
 ];
 const WHATS_NEW = [
-  'Catat pemasukan, pengeluaran, dan transfer antar dompet',
-  'Anggaran, target tabungan, dan transaksi berulang',
-  'Analisis dengan grafik, perbandingan periode, dan insight',
-  'Pasar: kurs, saham IDX, dan kripto dengan cache offline',
-  'Kunci aplikasi, notifikasi, serta cadangkan dan pulihkan data',
-  'Pembaruan langsung dari dalam aplikasi',
+  'Nama baru Dompet Simkuring, dengan logo baru',
+  'Animasi saat aplikasi dibuka dan saat pindah halaman',
+  'Dialog peringatan baru yang lebih rapi dan mengikuti tema',
+  'Nama file cadangan data kini memakai nama baru',
 ];
 
 export default function TentangScreen() {

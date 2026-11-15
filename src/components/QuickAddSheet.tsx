@@ -18,6 +18,8 @@ import { useColors } from '../theme/useColors';
 import { font } from '../theme/fonts';
 import T from './T';
 import { formatRupiah } from '../utils/format';
+import { idrPer, loadKursCache, relTime } from '../utils/pasar';
+import CurrencyPicker, { flagOf } from './CurrencyPicker';
 import { fmtDate, addDays, parseDate, todayStr } from '../utils/date';
 import { MON } from '../utils/greeting';
 import { getWallets, addWallet, type Wallet } from '../db/walletRepo';
@@ -105,6 +107,8 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
   const [dayOffset, setDayOffset] = useState(0);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [cur, setCur] = useState('IDR');
+  const [pickOpen, setPickOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     const w = await getWallets(db);
@@ -130,6 +134,10 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
     Animated.timing(slide, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, [visible, editing, loadData, slide]);
 
+  useEffect(() => {
+    if (visible) { setCur('IDR'); setPickOpen(false); }
+  }, [visible]);
+
   const close = () => {
     Animated.timing(slide, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
       setMounted(false);
@@ -138,7 +146,11 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
   };
 
   closeRef.current = close;
-  const nominal = parseInt(digits || '0', 10);
+  const kurs = loadKursCache();
+  const rate = cur === 'IDR' || !kurs ? null : idrPer(kurs.data.rates, cur);
+  const amountFx = cur === 'IDR' ? 0 : parseFloat((digits || '0').replace(',', '.')) || 0;
+  const nominal = cur === 'IDR' ? parseInt(digits || '0', 10) : Math.round(amountFx * (rate ?? 0));
+  const keys = cur === 'IDR' ? KEYS : [KEYS[0], KEYS[1], KEYS[2], [',', '0', 'del']];
   const accent = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.text;
   const kindCats = categories.filter((c) => c.type === kind);
   const sel = wallets.find((w) => w.id === walletId);
@@ -156,6 +168,11 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
     setError('');
     setDigits((d) => {
       if (k === 'del') return d.slice(0, -1);
+      if (k === ',') {
+        if (cur === 'IDR' || d.includes(',')) return d;
+        return (d === '' ? '0' : d) + ',';
+      }
+      if (d.includes(',') && d.split(',')[1].length >= 2) return d;
       if (k === '000') return d === '' ? '' : (d + '000').slice(0, 12);
       const next = d === '' && k === '0' ? '' : d + k;
       return next.slice(0, 12);
@@ -177,17 +194,22 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
 
   const onSave = async () => {
     if (saving) return;
+    if (cur !== 'IDR' && !rate) return fail('Kurs belum ada, buka tab Pasar dulu');
     if (nominal <= 0) return fail('Masukkan nominal dulu');
     if (!walletId) return fail('Pilih dompet');
+    const orig = cur === 'IDR' ? undefined : { amount: amountFx, currency: cur, rate: rate! };
     setSaving(true);
     try {
       if (kind === 'transfer') {
         if (!toWalletId) return fail('Pilih dompet tujuan');
         if (toWalletId === walletId) return fail('Dompet asal dan tujuan harus beda');
-        await (editing ? updateTransfer(db, editing.id, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }) : addTransfer(db, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }));
+        await (editing ? updateTransfer(db, editing.id, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }) : addTransfer(db, { amount: nominal, fromId: walletId, toId: toWalletId, date, note, orig }));
       } else {
         if (!categoryId) return fail('Pilih kategori');
-        await (editing ? updateTransaction(db, editing.id, { amount: nominal, walletId, categoryId, date, note }) : addTransaction(db, { type: kind, amount: nominal, walletId, categoryId, date, note }));
+        await (editing ? updateTransaction(db, editing.id, { amount: nominal, walletId, categoryId, date, note }) : addTransaction(db, { type: kind, amount: nominal, walletId, categoryId, date, note, orig }));
+      }
+      if (editing && nominal !== editing.amount) {
+        await db.runAsync('UPDATE transactions SET orig_amount = NULL, orig_currency = NULL, fx_rate = NULL WHERE id = ?', editing.id);
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onSaved();
@@ -277,12 +299,33 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
               })}
             </View>
 
+            {/* Mata uang */}
+            <View style={{ alignItems: 'center', marginTop: 14 }}>
+              <Pressable
+                disabled={!!editing}
+                onPress={() => setPickOpen(true)}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.background, opacity: editing ? 0.5 : 1 }}
+              >
+                <T v="caption">{flagOf(cur)} {cur} ▾</T>
+              </Pressable>
+              <CurrencyPicker
+                visible={pickOpen}
+                selected={cur}
+                onClose={() => setPickOpen(false)}
+                onPick={(code) => { setCur(code); setDigits(''); setError(''); setPickOpen(false); }}
+              />
+            </View>
             {/* Nominal */}
             <View style={{ alignItems: 'center', marginTop: 18 }}>
               <T v="display" color={digits ? accent : colors.border} style={{ fontSize: 42 }}>
-                {formatRupiah(nominal)}
+                {cur === 'IDR' ? formatRupiah(nominal) : cur + ' ' + (digits || '0')}
               </T>
               <View style={{ minHeight: 20, marginTop: 4 }}>
+                {cur !== 'IDR' && !error ? (
+                  <T v="caption" muted>
+                    {rate ? '≈ ' + formatRupiah(nominal) + ' · kurs ' + relTime(kurs!.at) : 'Kurs belum ada, buka tab Pasar dulu'}
+                  </T>
+                ) : null}
                 {error ? (
                   <T v="caption" color={colors.expense}>
                     {error}
@@ -445,7 +488,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
 
             {/* Keypad */}
             <View style={{ marginTop: 14, gap: 8 }}>
-              {KEYS.map((row, i) => (
+              {keys.map((row, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
                   {row.map((k) => (
                     <Pressable

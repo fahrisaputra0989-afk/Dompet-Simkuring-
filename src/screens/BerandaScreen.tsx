@@ -309,10 +309,17 @@ export default function BerandaScreen() {
                     {isTransfer ? `${r.from_name} → ${r.to_name}` : r.wallet_name} · {relDay(r.transaction_date)}
                   </T>
                 </View>
-                <T v="label" color={isTransfer ? colors.text : tint}>
-                  {isIncome ? '+' : isTransfer ? '' : '-'}
-                  {mask(r.amount)}
-                </T>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <T v="label" color={isTransfer ? colors.text : tint}>
+                    {isIncome ? '+' : isTransfer ? '' : '-'}
+                    {mask(r.amount)}
+                  </T>
+                  {!hidden && r.orig_currency && r.orig_amount ? (
+                    <T v="caption" muted>
+                      {flagOf(r.orig_currency)} {formatMoney(r.orig_amount, r.orig_currency)}
+                    </T>
+                  ) : null}
+                </View>
               </View>
             );
           })}

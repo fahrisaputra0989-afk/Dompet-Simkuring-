@@ -10,7 +10,8 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import Snackbar from '../components/Snackbar';
 import SwipeRow from '../components/SwipeRow';
 import { useQuickAdd } from '../context/QuickAdd';
-import { formatRupiah } from '../utils/format';
+import { formatRupiah, formatMoney } from '../utils/format';
+import { flagOf } from '../components/CurrencyPicker';
 import { relDay } from '../utils/greeting';
 import { getAllCategories, type Category } from '../db/categoryRepo';
 import { getTransactions, addTransaction, addTransfer, deleteTransaction, type TxRow, type TxType } from '../db/transactionRepo';
@@ -89,6 +90,7 @@ export default function TransaksiScreen() {
         toId: r.to_wallet_id as number,
         date: r.transaction_date,
         note: r.note ?? '',
+        orig: r.orig_currency && r.orig_amount && r.fx_rate ? { amount: r.orig_amount, currency: r.orig_currency, rate: r.fx_rate } : undefined,
       });
     } else {
       await addTransaction(db, {
@@ -98,6 +100,7 @@ export default function TransaksiScreen() {
         categoryId: r.category_id as number,
         date: r.transaction_date,
         note: r.note ?? '',
+        orig: r.orig_currency && r.orig_amount && r.fx_rate ? { amount: r.orig_amount, currency: r.orig_currency, rate: r.fx_rate } : undefined,
       });
     }
     load();
@@ -250,10 +253,17 @@ export default function TransaksiScreen() {
                   {r.note ? ` · ${r.note}` : ''}
                 </T>
               </View>
-              <T v="label" color={tint}>
-                {isIncome ? '+' : isTransfer ? '' : '-'}
-                {formatRupiah(r.amount)}
-              </T>
+              <View style={{ alignItems: 'flex-end' }}>
+                <T v="label" color={tint}>
+                  {isIncome ? '+' : isTransfer ? '' : '-'}
+                  {formatRupiah(r.amount)}
+                </T>
+                {r.orig_currency && r.orig_amount ? (
+                  <T v="caption" muted>
+                    {flagOf(r.orig_currency)} {formatMoney(r.orig_amount, r.orig_currency)}
+                  </T>
+                ) : null}
+              </View>
             </Pressable>
             </SwipeRow>
           );

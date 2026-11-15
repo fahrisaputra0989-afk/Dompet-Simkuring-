@@ -17,6 +17,9 @@ export type TxRow = {
   wallet_name: string | null;
   from_name: string | null;
   to_name: string | null;
+  orig_amount: number | null;
+  orig_currency: string | null;
+  fx_rate: number | null;
 };
 
 export type TxFilter = {
@@ -27,6 +30,8 @@ export type TxFilter = {
   dateTo?: string;
 };
 
+export type Orig = { amount: number; currency: string; rate: number };
+
 export async function addTransaction(
   db: SQLiteDatabase,
   p: {
@@ -36,32 +41,39 @@ export async function addTransaction(
     categoryId: number;
     date: string;
     note: string;
+    orig?: Orig;
   }
 ) {
   await db.runAsync(
-    `INSERT INTO transactions (type, amount, wallet_id, category_id, transaction_date, note)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (type, amount, wallet_id, category_id, transaction_date, note, orig_amount, orig_currency, fx_rate)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     p.type,
     p.amount,
     p.walletId,
     p.categoryId,
     p.date,
-    p.note.trim() || null
+    p.note.trim() || null,
+    p.orig?.amount ?? null,
+    p.orig?.currency ?? null,
+    p.orig?.rate ?? null
   );
 }
 
 export async function addTransfer(
   db: SQLiteDatabase,
-  p: { amount: number; fromId: number; toId: number; date: string; note: string }
+  p: { amount: number; fromId: number; toId: number; date: string; note: string; orig?: Orig }
 ) {
   await db.runAsync(
-    `INSERT INTO transactions (type, amount, from_wallet_id, to_wallet_id, transaction_date, note)
-     VALUES ('transfer', ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (type, amount, from_wallet_id, to_wallet_id, transaction_date, note, orig_amount, orig_currency, fx_rate)
+     VALUES ('transfer', ?, ?, ?, ?, ?, ?, ?, ?)`,
     p.amount,
     p.fromId,
     p.toId,
     p.date,
-    p.note.trim() || null
+    p.note.trim() || null,
+    p.orig?.amount ?? null,
+    p.orig?.currency ?? null,
+    p.orig?.rate ?? null
   );
 }
 
@@ -140,7 +152,8 @@ export async function getTransactions(
     SELECT t.id, t.type, t.amount, t.transaction_date, t.note,
            t.wallet_id, t.from_wallet_id, t.to_wallet_id, t.category_id,
            c.name AS category_name, c.icon AS category_icon, w.name AS wallet_name,
-           fw.name AS from_name, tw.name AS to_name
+           fw.name AS from_name, tw.name AS to_name,
+           t.orig_amount, t.orig_currency, t.fx_rate
     FROM transactions t
     LEFT JOIN categories c ON c.id = t.category_id
     LEFT JOIN wallets w ON w.id = t.wallet_id

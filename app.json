@@ -12,7 +12,9 @@
     "android": {
       "package": "com.mufhri.mywallet",
       "versionCode": 4,
-      "permissions": ["REQUEST_INSTALL_PACKAGES"],
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -30,7 +32,13 @@
       "expo-sharing",
       "expo-secure-store",
       "expo-local-authentication",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1A8750"
+        }
+      ],
       [
         "expo-splash-screen",
         {

@@ -161,7 +161,7 @@ export default function BerandaScreen() {
 
       {/* Pasar */}
       <Pressable
-        onPress={() => navigation.navigate('Tabs' as never, { screen: 'Analisis', params: { segment: 'pasar' } } as never)}
+        onPress={() => (navigation as any).navigate('Tabs', { screen: 'Analisis', params: { segment: 'pasar' } })}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -227,7 +227,7 @@ export default function BerandaScreen() {
             Ketuk tombol + untuk mencatat yang pertama.
           </T>
           <Pressable
-            onPress={open}
+            onPress={() => open()}
             style={{
               marginTop: 14,
               backgroundColor: colors.primary,

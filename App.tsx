@@ -32,6 +32,8 @@ import { LockProvider } from './src/context/Lock';
 import { font } from './src/theme/fonts';
 import AnimatedSplash from './src/components/AnimatedSplash';
 import DialogHost from './src/components/AppDialog';
+import { useEffect } from 'react';
+import { autoCheckUpdate } from './src/utils/updatePrompt';
 
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
@@ -56,6 +58,11 @@ function AppInner() {
   const scheme = useColorScheme();
   const colors = useColors();
   const [splashDone, setSplashDone] = useState(false);
+  useEffect(() => {
+    if (!splashDone) return;
+    const t = setTimeout(autoCheckUpdate, 1000);
+    return () => clearTimeout(t);
+  }, [splashDone]);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {

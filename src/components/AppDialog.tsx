@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Animated, Easing, Image, ImageSourcePropType, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '../theme/useColors';
@@ -11,8 +11,8 @@ export type DialogButton = {
   style?: 'default' | 'cancel' | 'destructive';
   onPress?: () => void;
 };
-type Opts = { cancelable?: boolean; onDismiss?: () => void };
-type Req = { title: string; message?: string; buttons: DialogButton[]; cancelable: boolean };
+type Opts = { cancelable?: boolean; onDismiss?: () => void; image?: ImageSourcePropType; align?: 'left' | 'center' };
+type Req = { title: string; message?: string; buttons: DialogButton[]; cancelable: boolean; image?: ImageSourcePropType; align?: 'left' | 'center' };
 type Active = Req & { id: number };
 
 let show: ((r: Req) => void) | null = null;
@@ -24,7 +24,7 @@ export function appAlert(title: string, message?: string, buttons?: DialogButton
     return;
   }
   const list = buttons && buttons.length ? buttons : [{ text: 'OK' }];
-  show({ title, message, buttons: list, cancelable: options?.cancelable === true });
+  show({ title, message, buttons: list, cancelable: options?.cancelable === true, image: options?.image, align: options?.align });
 }
 
 function DialogCard({ req, onDone }: { req: Active; onDone: (b?: DialogButton) => void }) {
@@ -73,15 +73,19 @@ function DialogCard({ req, onDone }: { req: Active; onDone: (b?: DialogButton) =
             transform: [{ scale }, { translateY: lift }],
           }}
         >
+          {req.image ? (
+            <Image source={req.image} style={{ width: 64, height: 64, borderRadius: 16, marginBottom: 14 }} />
+          ) : (
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: accent + '22', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
             <Ionicons name={icon as any} size={28} color={accent} />
           </View>
+          )}
           <T v="title" style={{ textAlign: 'center' }}>
             {req.title}
           </T>
           {req.message ? (
             <ScrollView style={{ maxHeight: 240, marginTop: 8, alignSelf: 'stretch' }}>
-              <T v="body" muted style={{ textAlign: 'center' }}>
+              <T v="body" muted style={{ textAlign: req.align === 'left' ? 'left' : 'center' }}>
                 {req.message}
               </T>
             </ScrollView>

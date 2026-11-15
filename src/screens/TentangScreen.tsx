@@ -6,7 +6,8 @@ import { useColors } from '../theme/useColors';
 import T from '../components/T';
 import Card from '../components/Card';
 import { useState } from 'react';
-import { checkUpdate, downloadAndInstall } from '../utils/updater';
+import { checkUpdate } from '../utils/updater';
+import { promptUpdate } from '../utils/updatePrompt';
 
 const EMAIL = 'hoshiumifahri@gmail.com';
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
@@ -42,27 +43,12 @@ export default function TentangScreen() {
       }
       setUpStatus('');
       setUpBusy(false);
-      appAlert(
-        'Versi ' + info.versionName + ' tersedia',
-        (info.notes ? info.notes + '\n\n' : '') + 'Unduh dan pasang sekarang? Datamu tetap aman.',
-        [
-          { text: 'Nanti', style: 'cancel' },
-          {
-            text: 'Perbarui',
-            onPress: async () => {
-              setUpBusy(true);
-              setUpStatus('Mengunduh 0%');
-              try {
-                await downloadAndInstall(info, (p) => setUpStatus('Mengunduh ' + Math.round(p * 100) + '%'));
-                setUpStatus('Ikuti layar pemasangan Android.');
-              } catch (e) {
-                setUpStatus('Gagal: ' + (e instanceof Error ? e.message : 'kesalahan tidak diketahui'));
-              }
-              setUpBusy(false);
-            },
-          },
-        ]
-      );
+      promptUpdate(info, {
+        onStart: () => { setUpBusy(true); setUpStatus('Mengunduh 0%'); },
+        onProgress: (p) => setUpStatus('Mengunduh ' + Math.round(p * 100) + '%'),
+        onDone: () => { setUpStatus('Ikuti layar pemasangan Android.'); setUpBusy(false); },
+        onError: (m) => { setUpStatus('Gagal: ' + m); setUpBusy(false); },
+      });
     } catch (e) {
       setUpStatus('Gagal memeriksa: ' + (e instanceof Error ? e.message : 'kesalahan tidak diketahui'));
       setUpBusy(false);

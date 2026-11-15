@@ -1,4 +1,4 @@
-Nama baru: Dompet Simkuring, dengan logo baru
-Animasi saat aplikasi dibuka dan saat pindah halaman
-Dialog peringatan baru yang lebih rapi dan mengikuti tema
-Nama file cadangan data kini memakai nama baru
+Notifikasi sekarang pakai logo Dompet Simkuring, lebih estetik ✨
+Ada popup update otomatis, nggak perlu cek manual lagi
+Nabung pakai mata uang negara lain? Bisa banget 🌏
+Keamanan app makin ketat, update diverifikasi dulu sebelum dipasang 🔒

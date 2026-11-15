@@ -46,6 +46,7 @@ const migrations: Migration[] = [
   { version: 3, sql: v3 },
   { version: 4, sql: v4 },
   { version: 5, sql: v5 },
+  { version: 6, sql: "ALTER TABLE savings_goals ADD COLUMN currency TEXT NOT NULL DEFAULT 'IDR';" },
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {

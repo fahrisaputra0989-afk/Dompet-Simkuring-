@@ -8,6 +8,7 @@ export type Goal = {
   icon: string;
   status: 'active' | 'completed' | 'cancelled';
   saved: number;
+  currency: string;
 };
 
 export type Contribution = {
@@ -21,7 +22,7 @@ export type Contribution = {
 // Progres dihitung dari catatan kontribusi: setoran - penarikan.
 export async function getGoals(db: SQLiteDatabase): Promise<Goal[]> {
   return db.getAllAsync<Goal>(`
-    SELECT g.id, g.name, g.target_amount, g.target_date, g.icon, g.status,
+    SELECT g.id, g.name, g.target_amount, g.target_date, g.icon, g.status, g.currency,
       COALESCE((
         SELECT SUM(CASE WHEN c.type = 'deposit' THEN c.amount ELSE -c.amount END)
         FROM savings_contributions c WHERE c.goal_id = g.id
@@ -36,13 +37,15 @@ export async function addGoal(
   db: SQLiteDatabase,
   name: string,
   target: number,
-  targetDate: string | null
+  targetDate: string | null,
+  currency = 'IDR'
 ) {
   await db.runAsync(
-    'INSERT INTO savings_goals (name, target_amount, target_date) VALUES (?, ?, ?)',
+    'INSERT INTO savings_goals (name, target_amount, target_date, currency) VALUES (?, ?, ?, ?)',
     name.trim(),
     target,
-    targetDate
+    targetDate,
+    currency
   );
 }
 

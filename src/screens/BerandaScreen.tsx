@@ -1,3 +1,6 @@
+import CurrencyPicker, { flagOf } from '../components/CurrencyPicker';
+import { formatMoney } from '../utils/format';
+import { idrPer, loadKursCache, readCache, writeCache, relTime } from '../utils/pasar';
 import { useCallback, useState } from 'react';
 import { View, Pressable, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -33,6 +36,8 @@ export default function BerandaScreen() {
   const [recent, setRecent] = useState<TxRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [saldoCur, setSaldoCur] = useState<string>(() => readCache<string>('saldo_currency')?.data ?? 'IDR');
+  const [pickOpen, setPickOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -113,15 +118,45 @@ export default function BerandaScreen() {
           }}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T v="label" color="rgba(255,255,255,0.8)">
-            Total saldo
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T v="label" color="rgba(255,255,255,0.8)">
+              Total saldo
+            </T>
+            <Pressable
+              hitSlop={8}
+              onPress={() => setPickOpen(true)}
+              style={{ marginLeft: 8, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}
+            >
+              <T v="caption" color="#fff">{flagOf(saldoCur)} {saldoCur} ▾</T>
+            </Pressable>
+            <CurrencyPicker
+              visible={pickOpen}
+              selected={saldoCur}
+              onClose={() => setPickOpen(false)}
+              onPick={(code) => {
+                setSaldoCur(code);
+                writeCache('saldo_currency', code);
+                setPickOpen(false);
+              }}
+            />
+          </View>
           <Pressable onPress={() => setHidden((h) => !h)} hitSlop={12}>
             <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color="rgba(255,255,255,0.85)" />
           </Pressable>
         </View>
         <View style={{ marginTop: 6, marginBottom: 18 }}>
-          <Money value={total} hidden={hidden} color="#fff" size={36} />
+          {saldoCur === 'IDR' || !konversi(total, saldoCur) ? (
+            <Money value={total} hidden={hidden} color="#fff" size={36} />
+          ) : (
+            <T v="label" color="#fff" style={{ fontSize: 36, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit>
+              {hidden ? '••••••' : '≈ ' + formatMoney(konversi(total, saldoCur)!.value, saldoCur)}
+            </T>
+          )}
+          {saldoCur !== 'IDR' && (
+            <T v="caption" color="rgba(255,255,255,0.7)" style={{ marginTop: 4 }}>
+              {konversi(total, saldoCur) ? 'Perkiraan, kurs ' + relTime(konversi(total, saldoCur)!.at) : 'Kurs belum ada, buka tab Pasar dulu'}
+            </T>
+          )}
         </View>
 
         <T v="caption" color="rgba(255,255,255,0.7)" style={{ marginBottom: 8 }}>
@@ -285,4 +320,11 @@ export default function BerandaScreen() {
       )}
     </ScrollView>
   );
+}
+
+function konversi(total: number, code: string): { value: number; at: number } | null {
+  const k = loadKursCache();
+  if (!k) return null;
+  const r = idrPer(k.data.rates, code);
+  return r ? { value: total / r, at: k.at } : null;
 }

@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
 import T from './T';
+import { flagOf } from './CurrencyPicker';
 import Card from './Card';
 import { getGoals, type Goal } from '../db/savingsRepo';
 
@@ -22,9 +23,13 @@ export default function SavingsSummaryCard() {
 
   const active = goals.filter((g) => g.status === 'active');
   const done = goals.filter((g) => g.status === 'completed').length;
-  const saved = active.reduce((s, g) => s + Math.max(0, g.saved), 0);
-  const target = active.reduce((s, g) => s + g.target_amount, 0);
-  const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+  const pct = active.length > 0
+    ? Math.round(
+        (active.reduce((sum, g) => sum + (g.target_amount > 0 ? Math.min(1, Math.max(0, g.saved) / g.target_amount) : 0), 0) /
+          active.length) * 100
+      )
+    : 0;
+  const flags = Array.from(new Set(active.map((g) => g.currency ?? 'IDR'))).slice(0, 4);
 
   return (
     <Pressable onPress={() => navigation.navigate('Tabungan' as never)} style={{ flex: 1 }}>
@@ -69,7 +74,7 @@ export default function SavingsSummaryCard() {
               {pct}%
             </T>
             <T v="caption" muted numberOfLines={1}>
-              {active.length} target aktif
+              {active.length} target aktif · {flags.map(flagOf).join(' ')}
             </T>
           </View>
         )}

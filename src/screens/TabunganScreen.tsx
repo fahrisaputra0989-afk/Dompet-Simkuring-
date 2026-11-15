@@ -4,7 +4,9 @@ import { View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-nativ
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useColors } from '../theme/useColors';
-import { formatRupiah, parseRupiah } from '../utils/format';
+import { formatRupiah, parseRupiah, formatMoney } from '../utils/format';
+import { flagOf } from '../components/CurrencyPicker';
+import { parseAmount, CURRENCIES, loadKursCache, idrPer, relTime } from '../utils/pasar';
 import { todayStr, isValidDate } from '../utils/date';
 import {
   getGoals,
@@ -21,6 +23,12 @@ import {
 export default function TabunganScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const kurs = loadKursCache();
+  const perkiraan = (n: number, code: string): string | null => {
+    if (code === 'IDR' || !kurs) return null;
+    const r = idrPer(kurs.data.rates, code);
+    return r ? formatRupiah(Math.round(n * r)) : null;
+  };
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [contribs, setContribs] = useState<Contribution[]>([]);
@@ -30,6 +38,7 @@ export default function TabunganScreen() {
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [targetDate, setTargetDate] = useState('');
+  const [currency, setCurrency] = useState('IDR');
 
   const [cAmount, setCAmount] = useState('');
   const [cNote, setCNote] = useState('');
@@ -51,17 +60,18 @@ export default function TabunganScreen() {
     setName('');
     setTarget('');
     setTargetDate('');
+    setCurrency('IDR');
   };
 
   const onSaveGoal = async () => {
-    const nominal = parseRupiah(target);
+    const nominal = currency === 'IDR' ? parseRupiah(target) : parseAmount(target);
     if (!name.trim()) return appAlert('Nama target wajib diisi');
     if (nominal <= 0) return appAlert('Nominal target harus lebih dari nol');
     const td = targetDate.trim();
     if (td && !isValidDate(td)) return appAlert('Format tanggal harus YYYY-MM-DD', 'Contoh: 2027-06-30');
 
     if (editingId) await updateGoal(db, editingId, name, nominal, td || null);
-    else await addGoal(db, name, nominal, td || null);
+    else await addGoal(db, name, nominal, td || null, currency);
     resetGoalForm();
     load();
   };
@@ -71,6 +81,7 @@ export default function TabunganScreen() {
     setName(g.name);
     setTarget(String(g.target_amount));
     setTargetDate(g.target_date ?? '');
+    setCurrency(g.currency ?? 'IDR');
   };
 
   const onDeleteGoal = (g: Goal) => {
@@ -93,10 +104,10 @@ export default function TabunganScreen() {
 
   const onContribute = async (type: 'deposit' | 'withdraw') => {
     if (!selected) return;
-    const nominal = parseRupiah(cAmount);
+    const nominal = selected.currency === 'IDR' ? parseRupiah(cAmount) : parseAmount(cAmount);
     if (nominal <= 0) return appAlert('Nominal harus lebih dari nol');
     if (type === 'withdraw' && nominal > selected.saved) {
-      return appAlert('Penarikan melebihi progres', `Progres saat ini ${formatRupiah(selected.saved)}`);
+      return appAlert('Penarikan melebihi progres', `Progres saat ini ${formatMoney(selected.saved, selected.currency)}`);
     }
     await addContribution(db, selected.id, type, nominal, todayStr(), cNote);
     setCAmount('');
@@ -153,10 +164,43 @@ export default function TabunganScreen() {
           placeholderTextColor={colors.muted}
           style={input}
         />
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>
+          Mata uang{editingId ? ' (terkunci saat ubah)' : ''}
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
+          {[{ code: 'IDR', flag: '🇮🇩' }, ...CURRENCIES].map((c) => {
+            const on = c.code === currency;
+            return (
+              <Pressable
+                key={c.code}
+                onPress={() => {
+                  if (!editingId) setCurrency(c.code);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  marginRight: 8,
+                  borderWidth: 1,
+                  borderColor: on ? colors.primary : colors.border,
+                  backgroundColor: on ? colors.primary : 'transparent',
+                  opacity: editingId && !on ? 0.4 : 1,
+                }}
+              >
+                <Text style={{ fontSize: 18, width: 26 }}>{c.flag}</Text>
+                <Text style={{ color: on ? '#fff' : colors.text, fontWeight: '600' }} numberOfLines={1}>
+                  {c.code}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
         <TextInput
           value={target}
           onChangeText={setTarget}
-          placeholder="Nominal target (Rp)"
+          placeholder={currency === 'IDR' ? 'Nominal target (Rp)' : 'Nominal target (' + currency + ')'}
           placeholderTextColor={colors.muted}
           keyboardType="numeric"
           style={input}
@@ -201,7 +245,10 @@ export default function TabunganScreen() {
               style={[card, isSel && { borderColor: colors.primary, borderWidth: 2 }]}
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: colors.text, fontWeight: '600' }}>{g.name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                  <Text style={{ fontSize: 20, width: 30 }}>{flagOf(g.currency)}</Text>
+                  <Text style={{ color: colors.text, fontWeight: '600', flex: 1 }} numberOfLines={1}>{g.name}</Text>
+                </View>
                 <Text style={{ color: colors.primary, fontWeight: '600' }}>
                   {done ? 'Tercapai ✓' : `${pct}%`}
                 </Text>
@@ -218,8 +265,15 @@ export default function TabunganScreen() {
                 <View style={{ height: 8, width: `${pct}%`, backgroundColor: colors.primary }} />
               </View>
               <Text style={{ color: colors.muted, marginTop: 8 }}>
-                {formatRupiah(g.saved)} dari {formatRupiah(g.target_amount)}
+                {formatMoney(g.saved, g.currency)} dari {formatMoney(g.target_amount, g.currency)}
               </Text>
+              {g.currency !== 'IDR' && (
+                <Text style={{ color: colors.muted, fontSize: 12 }}>
+                  {kurs
+                    ? '≈ ' + perkiraan(g.saved, g.currency) + ' dari ' + perkiraan(g.target_amount, g.currency) + ' · kurs ' + relTime(kurs.at)
+                    : 'Kurs belum ada, buka tab Pasar dulu buat ambil kurs'}
+                </Text>
+              )}
               {g.target_date && (
                 <Text style={{ color: colors.muted }}>Target: {g.target_date}</Text>
               )}
@@ -236,7 +290,7 @@ export default function TabunganScreen() {
                 <TextInput
                   value={cAmount}
                   onChangeText={setCAmount}
-                  placeholder="Nominal (Rp)"
+                  placeholder={g.currency === 'IDR' ? 'Nominal (Rp)' : 'Nominal (' + g.currency + ')'}
                   placeholderTextColor={colors.muted}
                   keyboardType="numeric"
                   style={[input, { backgroundColor: colors.card }]}
@@ -297,7 +351,7 @@ export default function TabunganScreen() {
                         }}
                       >
                         {c.type === 'deposit' ? '+' : '-'}
-                        {formatRupiah(c.amount)}
+                        {formatMoney(c.amount, selected?.currency ?? 'IDR')}
                       </Text>
                     </View>
                     {c.note ? <Text style={{ color: colors.muted }}>{c.note}</Text> : null}

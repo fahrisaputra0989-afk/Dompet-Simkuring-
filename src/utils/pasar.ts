@@ -78,7 +78,7 @@ export async function getJson(url: string, headers?: Record<string, string>, tim
 
 // ---------- cache offline (disimpan di HP) ----------
 
-function readCache<T>(key: string): Cached<T> | null {
+export function readCache<T>(key: string): Cached<T> | null {
   try {
     const raw = Storage.getItemSync(key);
     if (!raw) return null;
@@ -89,7 +89,7 @@ function readCache<T>(key: string): Cached<T> | null {
   }
 }
 
-function writeCache<T>(key: string, data: T): Cached<T> {
+export function writeCache<T>(key: string, data: T): Cached<T> {
   const c: Cached<T> = { data, at: Date.now() };
   try {
     Storage.setItemSync(key, JSON.stringify(c));

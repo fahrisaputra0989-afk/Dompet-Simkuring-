@@ -84,9 +84,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
-          REPO=fahrisaputra0989-afk/MyWallet-releases
+          REPO=fahrisaputra0989-afk/Dompet-Simkuring-releases
+          OLD_REPO=fahrisaputra0989-afk/MyWallet-releases
           export SHA=$(sha256sum out/MyWallet.apk | cut -d' ' -f1)
-          export APK_URL="https://github.com/$REPO/releases/download/$GITHUB_REF_NAME/MyWallet.apk"
+          export APK_URL="https://github.com/$OLD_REPO/releases/download/$GITHUB_REF_NAME/MyWallet.apk"
           if gh release view "$GITHUB_REF_NAME" --repo "$REPO" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" out/MyWallet.apk --clobber --repo "$REPO"
           else

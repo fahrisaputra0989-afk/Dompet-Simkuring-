@@ -125,9 +125,11 @@ export default function BerandaScreen() {
             <Pressable
               hitSlop={8}
               onPress={() => setPickOpen(true)}
-              style={{ marginLeft: 8, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}
+              style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginLeft: 8, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}
             >
-              <T v="caption" color="#fff">{flagOf(saldoCur)} {saldoCur} ▾</T>
+              <T v="caption" color="#fff" numberOfLines={1} style={{ width: 22 }}>{flagOf(saldoCur)}</T>
+              <T v="caption" color="#fff" numberOfLines={1}>{saldoCur}</T>
+              <T v="caption" color="#fff" numberOfLines={1} style={{ marginLeft: 4 }}>▾</T>
             </Pressable>
             <CurrencyPicker
               visible={pickOpen}

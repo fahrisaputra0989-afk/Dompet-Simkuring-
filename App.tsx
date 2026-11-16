@@ -32,6 +32,7 @@ import { LockProvider } from './src/context/Lock';
 import { font } from './src/theme/fonts';
 import AnimatedSplash from './src/components/AnimatedSplash';
 import DialogHost from './src/components/AppDialog';
+import PrivacyShield from './src/components/PrivacyShield';
 import { useEffect } from 'react';
 import { autoCheckUpdate } from './src/utils/updatePrompt';
 
@@ -105,6 +106,7 @@ function AppInner() {
           <StatusBar style="auto" />
         </NavigationContainer>
         <DialogHost />
+        <PrivacyShield />
       </QuickAddProvider>
     </SQLiteProvider>
     </LockProvider>

@@ -4,9 +4,10 @@ import { File, Paths } from 'expo-file-system';
 import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 
-const REPO = 'fahrisaputra0989-afk/MyWallet-releases';
+const REPO = 'fahrisaputra0989-afk/Dompet-Simkuring-releases';
+const OLD_REPO = 'fahrisaputra0989-afk/MyWallet-releases';
 const VERSION_URL = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
-const APK_PREFIX = 'https://github.com/' + REPO + '/releases/download/';
+const APK_PREFIXES = [REPO, OLD_REPO].map((r) => 'https://github.com/' + r + '/releases/download/');
 
 export type UpdateInfo = {
   versionCode: number;
@@ -30,7 +31,7 @@ export async function checkUpdate(): Promise<UpdateInfo | null> {
     throw new Error('Data versi tidak valid');
   }
   if (code <= currentVersionCode()) return null;
-  if (!j.apkUrl.startsWith(APK_PREFIX)) throw new Error('Alamat unduhan tidak dipercaya');
+  if (!APK_PREFIXES.some((x) => j.apkUrl.startsWith(x))) throw new Error('Alamat unduhan tidak dipercaya');
   return {
     versionCode: code,
     versionName: String(j.versionName ?? code),

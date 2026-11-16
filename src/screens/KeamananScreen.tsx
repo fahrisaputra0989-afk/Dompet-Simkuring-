@@ -7,6 +7,7 @@ import T from '../components/T';
 import Card from '../components/Card';
 import PinPad from '../components/PinPad';
 import { useLock, DELAYS } from '../context/Lock';
+import { getPrivacy, setPrivacy } from '../utils/privacy';
 
 type Flow = null | 'setup' | 'change' | 'disable';
 type Step = 'verify' | 'new' | 'confirm';
@@ -14,6 +15,7 @@ type Step = 'verify' | 'new' | 'confirm';
 export default function KeamananScreen() {
   const colors = useColors();
   const lock = useLock();
+  const [priv, setPriv] = useState(getPrivacy());
 
   const [flow, setFlow] = useState<Flow>(null);
   const [step, setStep] = useState<Step>('new');
@@ -180,6 +182,25 @@ export default function KeamananScreen() {
               value={lock.bioEnabled}
               onValueChange={onBioToggle}
               disabled={!lock.bioAvailable}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#fff"
+            />
+          </View>
+
+          <View style={rowStyle}>
+            {iconBox('eye-off', colors.primary, colors.primarySoft)}
+            <View style={{ flex: 1 }}>
+              <T v="label">Layar blank di recent apps</T>
+              <T v="caption" muted>
+                Isi app disembunyikan saat keluar. Screenshot tetap bisa
+              </T>
+            </View>
+            <Switch
+              value={priv}
+              onValueChange={(v) => {
+                setPriv(v);
+                setPrivacy(v);
+              }}
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor="#fff"
             />

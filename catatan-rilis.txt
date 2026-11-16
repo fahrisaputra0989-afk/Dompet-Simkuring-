@@ -1,5 +1,4 @@
-Popup update otomatis tiap app dibuka, nggak perlu cek manual lagi 🚀
-Notifikasi sekarang pakai logo Dompet Simkuring ✨
-Saldo utama bisa dilihat dalam mata uang negara lain, pilih dari daftar 🌏
-Target tabungan bisa pakai mata uang asing, lengkap sama benderanya
-Catat pemasukan, pengeluaran, dan transfer dalam mata uang asing juga 💸
+Layar app disembunyiin pas keluar ke recent apps, privasi makin aman 🔒 (bisa dimatiin di Keamanan)
+Popup update sekarang muncul setelah PIN kebuka, nggak numpuk lagi 🚀
+Tombol ganti mata uang di saldo lebih rapi dan nggak melar
+Popup update tampil lebih estetik dengan logo dan daftar fitur

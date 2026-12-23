@@ -1,3 +1,4 @@
+import { useLang } from '../i18n';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function CurrencyPicker({ visible, selected, onClose, onPick }: Props) {
+  const { t } = useLang();
   const colors = useColors();
   const [q, setQ] = useState('');
   const key = q.trim().toLowerCase();
@@ -44,12 +46,12 @@ export default function CurrencyPicker({ visible, selected, onClose, onPick }: P
           }}
         >
           <Text style={{ color: colors.text, fontWeight: '700', fontSize: 18, textAlign: 'center' }}>
-            Pilih mata uang
+            {t('qa.cur')}
           </Text>
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="Cari negara atau kode (misal: yen, USD)"
+            placeholder={t('qa.find')}
             placeholderTextColor={colors.muted}
             autoCorrect={false}
             style={{
@@ -66,7 +68,7 @@ export default function CurrencyPicker({ visible, selected, onClose, onPick }: P
             keyExtractor={(c) => c.code}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 24 }}>Nggak ketemu</Text>
+              <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 24 }}>{t('qa.none')}</Text>
             }
             renderItem={({ item }) => {
               const on = item.code === selected;

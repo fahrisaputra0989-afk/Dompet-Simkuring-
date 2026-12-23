@@ -1,3 +1,4 @@
+import { nm } from '../i18n';
 import { useCallback, useState } from 'react';
 import { appAlert } from '../components/AppDialog';
 import { View, Text, TextInput, Pressable, ScrollView, Alert } from 'react-native';
@@ -7,11 +8,13 @@ import { useColors } from '../theme/useColors';
 import { formatRupiah, parseRupiah, usageColor } from '../utils/format';
 import { monthPrefix, monthLabel } from '../utils/date';
 import { getCategories, type Category } from '../db/categoryRepo';
+import { useLang } from '../i18n';
 import { getBudgets, saveBudget, deleteBudget, type BudgetRow } from '../db/budgetRepo';
 
 export default function AnggaranScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { t } = useLang();
 
   const [budgets, setBudgets] = useState<BudgetRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -31,8 +34,8 @@ export default function AnggaranScreen() {
 
   const onSave = async () => {
     const nominal = parseRupiah(limit);
-    if (!categoryId) return appAlert('Pilih kategori dulu');
-    if (nominal <= 0) return appAlert('Batas anggaran harus lebih dari nol');
+    if (!categoryId) return appAlert(t('bud.pickCat'));
+    if (nominal <= 0) return appAlert(t('bud.limitZero'));
     await saveBudget(db, categoryId, monthPrefix(), nominal);
     setCategoryId(null);
     setLimit('');
@@ -45,10 +48,10 @@ export default function AnggaranScreen() {
   };
 
   const onDelete = (b: BudgetRow) => {
-    appAlert('Hapus anggaran?', `Anggaran "${b.category_name}" dihapus. Transaksi tetap aman.`, [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(t('bud.delQ'), `${t('bud.budget')} "${nm(b.category_name)}" ${t('bud.delD')}`, [
+      { text: t('bud.cancel'), style: 'cancel' },
       {
-        text: 'Hapus',
+        text: t('bud.delete'),
         style: 'destructive',
         onPress: async () => {
           await deleteBudget(db, b.id);
@@ -78,7 +81,7 @@ export default function AnggaranScreen() {
 
       <View style={card}>
         <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 8 }}>
-          {existing ? 'Ubah batas anggaran' : 'Tambah anggaran'}
+          {existing ? t('bud.edit') : t('bud.add')}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {categories.map((c) => (
@@ -94,14 +97,14 @@ export default function AnggaranScreen() {
                 backgroundColor: categoryId === c.id ? colors.primary : colors.primarySoft,
               }}
             >
-              <Text style={{ color: categoryId === c.id ? '#fff' : colors.text }}>{c.name}</Text>
+              <Text style={{ color: categoryId === c.id ? '#fff' : colors.text }}>{nm(c.name)}</Text>
             </Pressable>
           ))}
         </View>
         <TextInput
           value={limit}
           onChangeText={setLimit}
-          placeholder="Batas pengeluaran (Rp)"
+          placeholder={t('bud.limitPh')}
           placeholderTextColor={colors.muted}
           keyboardType="numeric"
           style={{
@@ -117,15 +120,15 @@ export default function AnggaranScreen() {
           onPress={onSave}
           style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 12 }}
         >
-          <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>Simpan</Text>
+          <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>{t('bud.save')}</Text>
         </Pressable>
       </View>
 
       <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>
-        Ketuk untuk ubah, tekan lama untuk hapus
+        {t('bud.hint')}
       </Text>
       {budgets.length === 0 && (
-        <Text style={{ color: colors.muted }}>Belum ada anggaran bulan ini.</Text>
+        <Text style={{ color: colors.muted }}>{t('bud.none')}</Text>
       )}
 
       {budgets.map((b) => {
@@ -135,7 +138,7 @@ export default function AnggaranScreen() {
         return (
           <Pressable key={b.id} onPress={() => onPick(b)} onLongPress={() => onDelete(b)} style={card}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{b.category_name}</Text>
+              <Text style={{ color: colors.text, fontWeight: '600' }}>{nm(b.category_name)}</Text>
               <Text style={{ color, fontWeight: '600' }}>{pct}%</Text>
             </View>
             <View
@@ -150,10 +153,10 @@ export default function AnggaranScreen() {
               <View style={{ height: 8, width: `${Math.min(100, pct)}%`, backgroundColor: color }} />
             </View>
             <Text style={{ color: colors.muted, marginTop: 8 }}>
-              Terpakai {formatRupiah(b.spent)} dari {formatRupiah(b.limit_amount)}
+              {t('bud.used')} {formatRupiah(b.spent)} {t('bud.of')} {formatRupiah(b.limit_amount)}
             </Text>
             <Text style={{ color: sisa >= 0 ? colors.muted : '#DC2626' }}>
-              {sisa >= 0 ? `Sisa ${formatRupiah(sisa)}` : `Lebih ${formatRupiah(-sisa)}`}
+              {sisa >= 0 ? `${t('bud.left')} ${formatRupiah(sisa)}` : `${t('bud.over')} ${formatRupiah(-sisa)}`}
             </Text>
           </Pressable>
         );

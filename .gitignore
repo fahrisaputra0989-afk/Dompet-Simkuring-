@@ -44,3 +44,9 @@ yarn-error.*
 *.keystore
 .env
 .env.*
+
+*.bak*
+src.bak*/
+Dompet-Simkuring--main/
+.env*
+/2

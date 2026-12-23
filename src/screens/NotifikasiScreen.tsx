@@ -14,16 +14,18 @@ import {
   checkBudgetAlerts,
   type NotifFlag,
 } from '../utils/notify';
+import { useLang } from '../i18n';
 
 const HOURS = [
-  { h: 8, label: 'Pagi 08.00' },
-  { h: 12, label: 'Siang 12.00' },
-  { h: 20, label: 'Malam 20.00' },
+  { h: 8, label: 'not.hMorning' },
+  { h: 12, label: 'not.hNoon' },
+  { h: 20, label: 'not.hNight' },
 ];
 
 export default function NotifikasiScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { t } = useLang();
   const [s, setS] = useState(getNotifSettings);
 
   const toggle = async (k: NotifFlag, v: boolean) => {
@@ -31,10 +33,7 @@ export default function NotifikasiScreen() {
       if (k === 'on' && v) {
         const ok = await requestNotifPermission();
         if (!ok) {
-          appAlert(
-            'Izin notifikasi ditolak',
-            'Aktifkan izin notifikasi untuk aplikasi ini di Setelan HP, lalu coba lagi.'
-          );
+          appAlert(t('not.denied'), t('not.deniedD'));
           return;
         }
       }
@@ -44,7 +43,7 @@ export default function NotifikasiScreen() {
       setS(getNotifSettings());
       await syncNotifications(db, true);
     } catch (e) {
-      appAlert('Gagal mengubah pengaturan', String(e));
+      appAlert(t('not.fail'), String(e));
     }
   };
 
@@ -105,17 +104,15 @@ export default function NotifikasiScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      {row('notifications-outline', 'Aktifkan notifikasi', 'Pengingat dan peringatan dari Dompet Simkuring', 'on')}
+      {row('notifications-outline', t('not.enable'), t('not.enableD'), 'on')}
 
       {s.on && (
         <>
-          <T v="caption" muted style={{ marginTop: 10, marginBottom: 8 }}>
-            Jenis notifikasi
-          </T>
-          {row('repeat-outline', 'Transaksi berulang', 'Pengingat H-1 dan hari-H jam 08.00', 'due')}
-          {row('pie-chart-outline', 'Anggaran', 'Saat pemakaian mencapai 80% dan melewati batas', 'budget')}
-          {row('flag-outline', 'Target tabungan', 'Pengingat 7 hari dan 1 hari sebelum tanggal target', 'goal')}
-          {row('alarm-outline', 'Pengingat harian', 'Ingatkan untuk mencatat transaksi', 'daily')}
+          <T v="caption" muted style={{ marginTop: 10, marginBottom: 8 }}>{t('not.types')}</T>
+          {row('repeat-outline', t('not.due'), t('not.dueD'), 'due')}
+          {row('pie-chart-outline', t('not.budget'), t('not.budgetD'), 'budget')}
+          {row('flag-outline', t('not.goal'), t('not.goalD'), 'goal')}
+          {row('alarm-outline', t('not.daily'), t('not.dailyD'), 'daily')}
 
           {s.daily && (
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
@@ -135,7 +132,7 @@ export default function NotifikasiScreen() {
                     }}
                   >
                     <T v="label" color={active ? colors.primary : colors.muted}>
-                      {o.label}
+                      {t(o.label)}
                     </T>
                   </Pressable>
                 );
@@ -147,7 +144,7 @@ export default function NotifikasiScreen() {
       )}
 
       <T v="caption" muted style={{ marginTop: 18, textAlign: 'center' }}>
-        Transaksi berulang tetap dicatat otomatis saat Dompet Simkuring dibuka. Notifikasi hanya pengingat.
+        {t('not.foot')}
       </T>
     </ScrollView>
   );

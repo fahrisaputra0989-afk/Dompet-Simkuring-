@@ -1,3 +1,4 @@
+import { nm } from '../i18n';
 import { useCallback, useState } from 'react';
 import { appAlert } from '../components/AppDialog';
 import { View, TextInput, Pressable, ScrollView, Alert } from 'react-native';
@@ -7,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '../theme/useColors';
 import T from '../components/T';
+import { useLang } from '../i18n';
 import { formatRupiah, parseRupiah } from '../utils/format';
 import {
   getWallets,
@@ -19,14 +21,15 @@ import {
 } from '../db/walletRepo';
 
 const TYPES: { key: WalletType; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: 'cash', label: 'Tunai', icon: 'cash-outline' },
-  { key: 'bank', label: 'Bank', icon: 'business-outline' },
-  { key: 'ewallet', label: 'E-Wallet', icon: 'phone-portrait-outline' },
+  { key: 'cash', label: 'wal.cash', icon: 'cash-outline' },
+  { key: 'bank', label: 'wal.bank', icon: 'business-outline' },
+  { key: 'ewallet', label: 'wal.ewallet', icon: 'phone-portrait-outline' },
 ];
 
 export default function DompetScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { t } = useLang();
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [archived, setArchived] = useState<Wallet[]>([]);
   const [showArchived, setShowArchived] = useState(false);
@@ -48,7 +51,7 @@ export default function DompetScreen() {
 
   const onAdd = async () => {
     if (!name.trim()) {
-      appAlert('Nama dompet wajib diisi');
+      appAlert(t('wal.nameReq'));
       return;
     }
     await addWallet(db, name, type, parseRupiah(balance));
@@ -60,10 +63,10 @@ export default function DompetScreen() {
   };
 
   const onArchive = (w: Wallet) => {
-    appAlert('Arsipkan dompet?', `"${w.name}" disembunyikan, riwayatnya tetap aman.`, [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(t('wal.archQ'), `"${w.name}" ${t('wal.archD')}`, [
+      { text: t('wal.cancel'), style: 'cancel' },
       {
-        text: 'Arsipkan',
+        text: t('wal.archBtn'),
         style: 'destructive',
         onPress: async () => {
           await archiveWallet(db, w.id);
@@ -96,18 +99,18 @@ export default function DompetScreen() {
         style={{ borderRadius: 24, padding: 20, marginBottom: 16 }}
       >
         <T v="label" color="#fff" style={{ opacity: 0.85 }}>
-          Total saldo
+          {t('home.total')}
         </T>
         <T v="display" color="#fff" style={{ marginTop: 4 }}>
           {formatRupiah(total)}
         </T>
         <T v="caption" color="#fff" style={{ opacity: 0.8, marginTop: 6 }}>
-          {wallets.length} dompet aktif
+          {wallets.length} {t('wal.active')}
         </T>
       </LinearGradient>
 
       {wallets.map((w) => {
-        const t = TYPES.find((x) => x.key === w.type);
+        const tp = TYPES.find((x) => x.key === w.type);
         return (
           <View
             key={w.id}
@@ -133,14 +136,14 @@ export default function DompetScreen() {
                 marginRight: 12,
               }}
             >
-              <Ionicons name={t?.icon ?? 'wallet-outline'} size={22} color={colors.primary} />
+              <Ionicons name={tp?.icon ?? 'wallet-outline'} size={22} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <T v="label" numberOfLines={1}>
-                {w.name}
+                {nm(w.name)}
               </T>
               <T v="caption" muted>
-                {t?.label}
+                {tp ? t(tp.label) : ''}
               </T>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
@@ -172,7 +175,7 @@ export default function DompetScreen() {
         >
           <Ionicons name="add" size={20} color={colors.primary} />
           <T v="label" color={colors.primary} style={{ marginLeft: 6 }}>
-            Tambah dompet
+            {t('wal.add')}
           </T>
         </Pressable>
       ) : (
@@ -187,29 +190,29 @@ export default function DompetScreen() {
           }}
         >
           <T v="title" style={{ marginBottom: 10 }}>
-            Tambah dompet
+            {t('wal.add')}
           </T>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="Nama dompet"
+            placeholder={t('wal.name')}
             placeholderTextColor={colors.muted}
             style={input}
           />
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-            {TYPES.map((t) => (
+            {TYPES.map((tp) => (
               <Pressable
-                key={t.key}
-                onPress={() => setType(t.key)}
+                key={tp.key}
+                onPress={() => setType(tp.key)}
                 style={{
                   paddingVertical: 8,
                   paddingHorizontal: 14,
                   borderRadius: 12,
-                  backgroundColor: type === t.key ? colors.primary : colors.primarySoft,
+                  backgroundColor: type === tp.key ? colors.primary : colors.primarySoft,
                 }}
               >
-                <T v="label" color={type === t.key ? '#fff' : colors.text}>
-                  {t.label}
+                <T v="label" color={type === tp.key ? '#fff' : colors.text}>
+                  {t(tp.label)}
                 </T>
               </Pressable>
             ))}
@@ -217,7 +220,7 @@ export default function DompetScreen() {
           <TextInput
             value={balance}
             onChangeText={setBalance}
-            placeholder="Saldo awal (Rp)"
+            placeholder={t('wal.initial')}
             placeholderTextColor={colors.muted}
             keyboardType="numeric"
             style={input}
@@ -228,7 +231,7 @@ export default function DompetScreen() {
               style={{ flex: 1, borderRadius: 12, padding: 12, backgroundColor: colors.primarySoft }}
             >
               <T v="label" style={{ textAlign: 'center' }}>
-                Batal
+                {t('wal.cancel')}
               </T>
             </Pressable>
             <Pressable
@@ -236,7 +239,7 @@ export default function DompetScreen() {
               style={{ flex: 1, borderRadius: 12, padding: 12, backgroundColor: colors.primary }}
             >
               <T v="label" color="#fff" style={{ textAlign: 'center' }}>
-                Simpan
+                {t('wal.save')}
               </T>
             </Pressable>
           </View>
@@ -250,12 +253,12 @@ export default function DompetScreen() {
         >
           <Ionicons name={showArchived ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.muted} />
           <T v="label" muted style={{ marginLeft: 6 }}>
-            Dompet diarsipkan ({archived.length})
+            {t('wal.archived')} ({archived.length})
           </T>
         </Pressable>
         {showArchived && archived.length === 0 && (
           <T v="caption" muted style={{ marginTop: 4 }}>
-            Belum ada dompet yang diarsipkan.
+            {t('wal.noArch')}
           </T>
         )}
         {showArchived &&
@@ -275,7 +278,7 @@ export default function DompetScreen() {
             >
               <View style={{ flex: 1 }}>
                 <T v="label" numberOfLines={1}>
-                  {w.name}
+                  {nm(w.name)}
                 </T>
                 <T v="caption" muted>
                   {formatRupiah(w.balance)}
@@ -289,7 +292,7 @@ export default function DompetScreen() {
                 style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primarySoft }}
               >
                 <T v="label" color={colors.primary}>
-                  Pulihkan
+                  {t('wal.restore')}
                 </T>
               </Pressable>
             </View>

@@ -1,6 +1,7 @@
+import { nm } from '../i18n';
 import { useCallback, useState } from 'react';
 import { appAlert } from '../components/AppDialog';
-import { View, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
+import { View, Pressable, ScrollView, TextInput, Switch } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +11,7 @@ import Card from '../components/Card';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { formatRupiah } from '../utils/format';
 import { todayStr, isValidDate } from '../utils/date';
+import { useLang } from '../i18n';
 import {
   getRules,
   addRule,
@@ -26,9 +28,9 @@ type Wallet = { id: number; name: string };
 type Cat = { id: number; name: string; icon: string; type: 'income' | 'expense' };
 
 const FREQ: { key: Freq; label: string }[] = [
-  { key: 'daily', label: 'Harian' },
-  { key: 'weekly', label: 'Mingguan' },
-  { key: 'monthly', label: 'Bulanan' },
+  { key: 'daily', label: 'rec.fDaily' },
+  { key: 'weekly', label: 'rec.fWeekly' },
+  { key: 'monthly', label: 'rec.fMonthly' },
 ];
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -55,6 +57,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 export default function RecurringScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { t } = useLang();
 
   const [rules, setRules] = useState<RuleRow[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
@@ -105,26 +108,26 @@ export default function RecurringScreen() {
     setAdding(true);
   };
 
-  const changeType = (t: 'income' | 'expense') => {
-    setType(t);
-    setCategoryId(cats.find((c) => c.type === t)?.id ?? null);
+  const changeType = (ty: 'income' | 'expense') => {
+    setType(ty);
+    setCategoryId(cats.find((c) => c.type === ty)?.id ?? null);
   };
 
   const onSave = async () => {
     if (amount <= 0) {
-      appAlert('Isi nominal dulu ya');
+      appAlert(t('rec.fillAmt'));
       return;
     }
     if (!walletId) {
-      appAlert('Pilih dompet dulu');
+      appAlert(t('rec.pickWal'));
       return;
     }
     if (!categoryId) {
-      appAlert('Pilih kategori dulu');
+      appAlert(t('rec.pickCat'));
       return;
     }
     if (!isValidDate(startDate)) {
-      appAlert('Tanggal mulai tidak valid', 'Pakai format TTTT-BB-HH, contoh 2026-12-25');
+      appAlert(t('rec.dateBad'), t('rec.dateBadD'));
       return;
     }
     try {
@@ -132,9 +135,9 @@ export default function RecurringScreen() {
       const n = await runRecurring(db);
       setAdding(false);
       await load();
-      if (n > 0) appAlert('Tersimpan', n + ' transaksi langsung dicatat sampai hari ini.');
+      if (n > 0) appAlert(t('rec.saved'), t('rec.savedD').replace('{n}', String(n)));
     } catch (e) {
-      appAlert('Gagal menyimpan', String(e));
+      appAlert(t('rec.saveFail'), String(e));
     }
   };
 
@@ -143,22 +146,22 @@ export default function RecurringScreen() {
       await setRuleActive(db, id, active);
       await load();
     } catch (e) {
-      appAlert('Gagal mengubah', String(e));
+      appAlert(t('rec.toggleFail'), String(e));
     }
   };
 
   const onDelete = (r: RuleRow) => {
-    appAlert('Hapus aturan ini?', 'Transaksi yang sudah tercatat tidak ikut terhapus.', [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(t('rec.delQ'), t('rec.delD'), [
+      { text: t('rec.cancel'), style: 'cancel' },
       {
-        text: 'Hapus',
+        text: t('rec.delete'),
         style: 'destructive',
         onPress: async () => {
           try {
             await deleteRule(db, r.id);
             await load();
           } catch (e) {
-            appAlert('Gagal menghapus', String(e));
+            appAlert(t('rec.delFail'), String(e));
           }
         },
       },
@@ -203,28 +206,26 @@ export default function RecurringScreen() {
           }}
         >
           <Ionicons name="add" size={20} color="#fff" />
-          <T v="label" color="#fff">
-            Tambah aturan
-          </T>
+          <T v="label" color="#fff">{t('rec.add')}</T>
         </Pressable>
       )}
 
       {adding && (
         <Card style={{ marginBottom: 16 }}>
-          <T v="title">Aturan baru</T>
+          <T v="title">{t('rec.new')}</T>
 
-          {label('Jenis')}
+          {label(t('rec.kind'))}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label="Pengeluaran" active={type === 'expense'} onPress={() => changeType('expense')} />
-            <Chip label="Pemasukan" active={type === 'income'} onPress={() => changeType('income')} />
+            <Chip label={t('rec.expense')} active={type === 'expense'} onPress={() => changeType('expense')} />
+            <Chip label={t('rec.income')} active={type === 'income'} onPress={() => changeType('income')} />
           </View>
 
-          {label('Nominal')}
+          {label(t('rec.amount'))}
           <TextInput
             value={amountText}
             onChangeText={setAmountText}
             keyboardType="number-pad"
-            placeholder="Contoh: 1500000"
+            placeholder={t('rec.amountPh')}
             placeholderTextColor={colors.muted}
             style={inputStyle}
           />
@@ -232,11 +233,9 @@ export default function RecurringScreen() {
             {amount > 0 ? formatRupiah(amount) : ' '}
           </T>
 
-          {label('Dompet')}
+          {label(t('rec.wallet'))}
           {wallets.length === 0 ? (
-            <T v="caption" muted>
-              Belum ada dompet. Buat dompet dulu di tab Dompet.
-            </T>
+            <T v="caption" muted>{t('rec.noWallet')}</T>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {wallets.map((w) => (
@@ -245,21 +244,21 @@ export default function RecurringScreen() {
             </ScrollView>
           )}
 
-          {label('Kategori')}
+          {label(t('rec.category'))}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {catsOfType.map((c) => (
               <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
             ))}
           </ScrollView>
 
-          {label('Diulang')}
+          {label(t('rec.repeat'))}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {FREQ.map((f) => (
-              <Chip key={f.key} label={f.label} active={freq === f.key} onPress={() => setFreq(f.key)} />
+              <Chip key={f.key} label={t(f.label)} active={freq === f.key} onPress={() => setFreq(f.key)} />
             ))}
           </View>
 
-          {label('Tanggal mulai (TTTT-BB-HH)')}
+          {label(t('rec.start'))}
           <TextInput
             value={startDate}
             onChangeText={setStartDate}
@@ -268,15 +267,13 @@ export default function RecurringScreen() {
             placeholderTextColor={colors.muted}
             style={inputStyle}
           />
-          <T v="caption" muted style={{ marginTop: 4 }}>
-            Kalau tanggalnya sudah lewat, transaksinya langsung dicatat sampai hari ini.
-          </T>
+          <T v="caption" muted style={{ marginTop: 4 }}>{t('rec.startHint')}</T>
 
-          {label('Catatan (opsional)')}
+          {label(t('rec.note'))}
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder="Contoh: Gaji, Kos, Internet"
+            placeholder={t('rec.notePh')}
             placeholderTextColor={colors.muted}
             style={inputStyle}
           />
@@ -284,32 +281,15 @@ export default function RecurringScreen() {
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
             <Pressable
               onPress={() => setAdding(false)}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                paddingVertical: 12,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border }}
             >
-              <T v="label" muted>
-                Batal
-              </T>
+              <T v="label" muted>{t('rec.cancel')}</T>
             </Pressable>
             <Pressable
               onPress={onSave}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                paddingVertical: 12,
-                borderRadius: 14,
-                backgroundColor: colors.primary,
-              }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: colors.primary }}
             >
-              <T v="label" color="#fff">
-                Simpan
-              </T>
+              <T v="label" color="#fff">{t('rec.save')}</T>
             </Pressable>
           </View>
         </Card>
@@ -319,21 +299,14 @@ export default function RecurringScreen() {
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
           <View
             style={{
-              width: 64,
-              height: 64,
-              borderRadius: 32,
-              backgroundColor: colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 12,
+              width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft,
+              alignItems: 'center', justifyContent: 'center', marginBottom: 12,
             }}
           >
             <Ionicons name="repeat-outline" size={28} color={colors.primary} />
           </View>
-          <T v="title">Belum ada aturan</T>
-          <T v="body" muted style={{ textAlign: 'center', marginTop: 4 }}>
-            Tambahkan gaji bulanan atau tagihan rutin, nanti dicatat otomatis.
-          </T>
+          <T v="title">{t('rec.empty')}</T>
+          <T v="body" muted style={{ textAlign: 'center', marginTop: 4 }}>{t('rec.emptyD')}</T>
         </Card>
       ) : (
         rules.map((r) => {
@@ -346,26 +319,19 @@ export default function RecurringScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <T v="label" numberOfLines={1}>
-                    {r.note || r.category_name || 'Tanpa kategori'}
+                    {r.note || nm(r.category_name) || t('rec.noCat')}
                   </T>
                   <T v="caption" muted numberOfLines={1}>
-                    {scheduleLabel(r) + ' · ' + (r.wallet_name ?? '-')}
+                    {scheduleLabel(r) + ' · ' + (nm(r.wallet_name) || '-')}
                   </T>
                 </View>
                 <T v="label" color={isIncome ? colors.income : colors.expense}>
                   {(isIncome ? '+' : '-') + formatRupiah(r.amount)}
                 </T>
               </View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginTop: 10,
-                }}
-              >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
                 <T v="caption" muted>
-                  {r.is_active ? 'Berikutnya ' + r.next_date : 'Dijeda'}
+                  {r.is_active ? t('rec.next') + ' ' + r.next_date : t('rec.paused')}
                 </T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   <Switch

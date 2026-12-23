@@ -6,9 +6,11 @@ import { useColors } from '../theme/useColors';
 import T from '../components/T';
 import AnalisisScreen from './AnalisisScreen';
 import PasarScreen from './PasarScreen';
+import { useLang } from '../i18n';
 
 export default function AnalisisPasarScreen() {
   const colors = useColors();
+  const { t } = useLang();
   const insets = useSafeAreaInsets();
   const route = useRoute<any>();
   const [seg, setSeg] = useState<'analisis' | 'pasar'>(route.params?.segment === 'pasar' ? 'pasar' : 'analisis');
@@ -19,8 +21,8 @@ export default function AnalisisPasarScreen() {
   }, [route.params?.segment]);
 
   const opts: { key: 'analisis' | 'pasar'; label: string }[] = [
-    { key: 'analisis', label: 'Analisis' },
-    { key: 'pasar', label: 'Pasar' },
+    { key: 'analisis', label: 'tab.Analisis' },
+    { key: 'pasar', label: 'seg.pasar' },
   ];
 
   return (
@@ -49,7 +51,7 @@ export default function AnalisisPasarScreen() {
                 }}
               >
                 <T v="label" color={active ? colors.primary : colors.muted}>
-                  {o.label}
+                  {t(o.label)}
                 </T>
               </Pressable>
             );

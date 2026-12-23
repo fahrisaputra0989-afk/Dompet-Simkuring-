@@ -8,6 +8,7 @@ import Card from '../components/Card';
 import { useState } from 'react';
 import { checkUpdate } from '../utils/updater';
 import { promptUpdate } from '../utils/updatePrompt';
+import { useLang } from '../i18n';
 
 const EMAIL = 'hoshiumifahri@gmail.com';
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
@@ -18,14 +19,15 @@ const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: 'mail-outline', url: 'mailto:' + EMAIL },
 ];
 const WHATS_NEW = [
-  'Nama baru Dompet Simkuring, dengan logo baru',
-  'Animasi saat aplikasi dibuka dan saat pindah halaman',
-  'Dialog peringatan baru yang lebih rapi dan mengikuti tema',
-  'Nama file cadangan data kini memakai nama baru',
+  'abt.w1',
+  'abt.w2',
+  'abt.w3',
+  'abt.w4',
 ];
 
 export default function TentangScreen() {
   const colors = useColors();
+  const { t } = useLang();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const [upStatus, setUpStatus] = useState('');
   const [upBusy, setUpBusy] = useState(false);
@@ -33,30 +35,30 @@ export default function TentangScreen() {
   const onCek = async () => {
     if (upBusy) return;
     setUpBusy(true);
-    setUpStatus('Memeriksa pembaruan...');
+    setUpStatus(t('abt.chk'));
     try {
       const info = await checkUpdate();
       if (!info) {
-        setUpStatus('Kamu sudah memakai versi terbaru.');
+        setUpStatus(t('abt.latest'));
         setUpBusy(false);
         return;
       }
       setUpStatus('');
       setUpBusy(false);
       promptUpdate(info, {
-        onStart: () => { setUpBusy(true); setUpStatus('Mengunduh 0%'); },
-        onProgress: (p) => setUpStatus('Mengunduh ' + Math.round(p * 100) + '%'),
-        onDone: () => { setUpStatus('Ikuti layar pemasangan Android.'); setUpBusy(false); },
-        onError: (m) => { setUpStatus('Gagal: ' + m); setUpBusy(false); },
+        onStart: () => { setUpBusy(true); setUpStatus(t('abt.dl') + ' 0%'); },
+        onProgress: (p) => setUpStatus(t('abt.dl') + ' ' + Math.round(p * 100) + '%'),
+        onDone: () => { setUpStatus(t('abt.install')); setUpBusy(false); },
+        onError: (m) => { setUpStatus(t('abt.fail') + ' ' + m); setUpBusy(false); },
       });
     } catch (e) {
-      setUpStatus('Gagal memeriksa: ' + (e instanceof Error ? e.message : 'kesalahan tidak diketahui'));
+      setUpStatus(t('abt.chkFail') + ' ' + (e instanceof Error ? e.message : t('abt.unknown')));
       setUpBusy(false);
     }
   };
 
   const open = (url: string) => {
-    Linking.openURL(url).catch(() => appAlert('Gagal membuka tautan', url));
+    Linking.openURL(url).catch(() => appAlert(t('abt.linkFail'), url));
   };
 
   return (
@@ -80,34 +82,26 @@ export default function TentangScreen() {
           <Image source={require('../../assets/icon.png')} style={{ width: '100%', height: '100%' }} />
         </View>
         <T v="title">Dompet Simkuring</T>
-        <T v="caption" muted style={{ textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }}>
-          Aplikasi ini dibuat untuk memudahkan pencatatan transaksi keuangan pribadi maupun kelompok supaya lebih terencana dan tercatat dengan baik.
-        </T>
-        <T v="caption" muted style={{ marginTop: 8 }}>
-          Versi {version}
-        </T>
+        <T v="caption" muted style={{ textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }}>{t('abt.desc')}</T>
+        <T v="caption" muted style={{ marginTop: 8 }}>{t('abt.ver')} {version}</T>
       </View>
 
       <Card>
-        <T v="label" style={{ marginBottom: 8 }}>
-          Yang baru di versi {version}
-        </T>
+        <T v="label" style={{ marginBottom: 8 }}>{t('abt.new')} {version}</T>
         {WHATS_NEW.map((w) => (
           <View key={w} style={{ flexDirection: 'row', marginBottom: 6 }}>
             <T v="body" color={colors.primary} style={{ marginRight: 8 }}>
               •
             </T>
-            <T v="body" style={{ flex: 1 }}>
-              {w}
-            </T>
+            <T v="body" style={{ flex: 1 }}>{t(w)}</T>
           </View>
         ))}
       </Card>
 
       <Card>
-        <T v="label">Pembaruan</T>
+        <T v="label">{t('abt.upd')}</T>
         <T v="caption" muted style={{ marginTop: 2, marginBottom: 12 }}>
-          {upStatus || 'Cek apakah ada versi Dompet Simkuring yang lebih baru.'}
+          {upStatus || t('abt.updD')}
         </T>
         <Pressable
           onPress={onCek}
@@ -121,25 +115,21 @@ export default function TentangScreen() {
           }}
         >
           <T v="label" color="#FFFFFF">
-            {upBusy ? 'Sedang diproses...' : 'Cek pembaruan'}
+            {upBusy ? t('abt.busy') : t('abt.check')}
           </T>
         </Pressable>
       </Card>
 
       <Card>
-        <T v="caption" muted>
-          Dikembangkan oleh
-        </T>
+        <T v="caption" muted>{t('abt.devBy')}</T>
         <T v="label" style={{ marginTop: 4 }}>
           Mufhri
         </T>
-        <T v="caption" muted>
-          Beginner Developer
-        </T>
+        <T v="caption" muted>{t('abt.role')}</T>
       </Card>
 
       <Card>
-        <T v="label">Kontak developer</T>
+        <T v="label">{t('abt.contact')}</T>
         <T v="caption" muted style={{ marginTop: 2, marginBottom: 12 }}>
           {EMAIL}
         </T>
@@ -158,7 +148,7 @@ export default function TentangScreen() {
               marginRight: 8,
             }}
           >
-            <T v="label">Laporkan masalah</T>
+            <T v="label">{t('abt.report')}</T>
           </Pressable>
           <Pressable
             onPress={() => open('mailto:' + EMAIL)}
@@ -170,16 +160,12 @@ export default function TentangScreen() {
               alignItems: 'center',
             }}
           >
-            <T v="label" color="#FFFFFF">
-              Kirim email
-            </T>
+            <T v="label" color="#FFFFFF">{t('abt.mail')}</T>
           </Pressable>
         </View>
       </Card>
 
-      <T v="caption" muted style={{ textAlign: 'center', marginTop: 8, marginBottom: 10 }}>
-        Ikuti saya
-      </T>
+      <T v="caption" muted style={{ textAlign: 'center', marginTop: 8, marginBottom: 10 }}>{t('abt.follow')}</T>
       <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
         {SOCIALS.map((s) => (
           <Pressable
@@ -200,9 +186,7 @@ export default function TentangScreen() {
         ))}
       </View>
 
-      <T v="caption" muted style={{ textAlign: 'center', marginTop: 24 }}>
-        ©2026 MuFahri (Muhammad Fahri). Hak Cipta Dilindungi
-      </T>
+      <T v="caption" muted style={{ textAlign: 'center', marginTop: 24 }}>©2026 MuFahri (Muhammad Fahri). {t('abt.rights')}</T>
     </ScrollView>
   );
 }

@@ -3,6 +3,7 @@ import { View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../theme/useColors';
 import T from './T';
+import { useLang } from '../i18n';
 
 export const PIN_LENGTH = 6;
 
@@ -17,6 +18,7 @@ type Props = {
 
 export default function PinPad({ title, subtitle, error, onComplete, onBio, onCancel }: Props) {
   const colors = useColors();
+  const { t } = useLang();
   const [value, setValue] = useState('');
 
   const press = (d: string) => {
@@ -116,9 +118,7 @@ export default function PinPad({ title, subtitle, error, onComplete, onBio, onCa
 
       {onCancel && (
         <Pressable onPress={onCancel} hitSlop={12} style={{ marginTop: 24 }}>
-          <T v="label" muted>
-            Batal
-          </T>
+          <T v="label" muted>{t('pin.cancel')}</T>
         </Pressable>
       )}
     </View>

@@ -1,3 +1,5 @@
+import { nm } from '../i18n';
+import { useLang } from '../i18n';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Modal,
@@ -30,9 +32,9 @@ type Kind = 'expense' | 'income' | 'transfer';
 type Props = { visible: boolean; editing?: TxRow | null; onClose: () => void; onSaved: () => void };
 
 const KINDS: { key: Kind; label: string }[] = [
-  { key: 'expense', label: 'Keluar' },
-  { key: 'income', label: 'Masuk' },
-  { key: 'transfer', label: 'Transfer' },
+  { key: 'expense', label: 'qa.out' },
+  { key: 'income', label: 'qa.in' },
+  { key: 'transfer', label: 'qa.tr' },
 ];
 const KEYS = [
   ['1', '2', '3'],
@@ -71,6 +73,7 @@ function Label({ children }: { children: ReactNode }) {
 
 export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Props) {
   const db = useSQLiteContext();
+  const { t } = useLang();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -158,9 +161,9 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
   const date = fmtDate(addDays(new Date(), dayOffset));
   const dayLabel =
     dayOffset === 0
-      ? 'Hari ini'
+      ? t('day.today')
       : dayOffset === -1
-      ? 'Kemarin'
+      ? t('day.yesterday')
       : `${parseInt(date.slice(8, 10), 10)} ${MON[parseInt(date.slice(5, 7), 10) - 1]}`;
 
   const press = (k: string) => {
@@ -194,18 +197,18 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
 
   const onSave = async () => {
     if (saving) return;
-    if (cur !== 'IDR' && !rate) return fail('Kurs belum ada, buka tab Pasar dulu');
+    if (cur !== 'IDR' && !rate) return fail(t('qa.noRate'));
     if (nominal <= 0) return fail('Masukkan nominal dulu');
-    if (!walletId) return fail('Pilih dompet');
+    if (!walletId) return fail(t('qa.pickW'));
     const orig = cur === 'IDR' ? undefined : { amount: amountFx, currency: cur, rate: rate! };
     setSaving(true);
     try {
       if (kind === 'transfer') {
-        if (!toWalletId) return fail('Pilih dompet tujuan');
+        if (!toWalletId) return fail(t('qa.pickTo'));
         if (toWalletId === walletId) return fail('Dompet asal dan tujuan harus beda');
         await (editing ? updateTransfer(db, editing.id, { amount: nominal, fromId: walletId, toId: toWalletId, date, note }) : addTransfer(db, { amount: nominal, fromId: walletId, toId: toWalletId, date, note, orig }));
       } else {
-        if (!categoryId) return fail('Pilih kategori');
+        if (!categoryId) return fail(t('qa.pickC'));
         await (editing ? updateTransaction(db, editing.id, { amount: nominal, walletId, categoryId, date, note }) : addTransaction(db, { type: kind, amount: nominal, walletId, categoryId, date, note, orig }));
       }
       if (editing && nominal !== editing.amount) {
@@ -292,7 +295,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                     }}
                   >
                     <T v="label" color={active ? accent : colors.muted}>
-                      {k.label}
+                      {t(k.label)}
                     </T>
                   </Pressable>
                 );
@@ -323,7 +326,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
               <View style={{ minHeight: 20, marginTop: 4 }}>
                 {cur !== 'IDR' && !error ? (
                   <T v="caption" muted>
-                    {rate ? '≈ ' + formatRupiah(nominal) + ' · kurs ' + relTime(kurs!.at) : 'Kurs belum ada, buka tab Pasar dulu'}
+                    {rate ? '≈ ' + formatRupiah(nominal) + ' · ' + t('qa.rate') + ' ' + relTime(kurs!.at) : t('qa.noRate')}
                   </T>
                 ) : null}
                 {error ? (
@@ -332,7 +335,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                   </T>
                 ) : over && sel ? (
                   <T v="caption" color={colors.warn}>
-                    Melebihi saldo {sel.name} ({formatRupiah(sel.balance)})
+                    {t('qa.overBal')} {nm(sel.name)} ({formatRupiah(sel.balance)})
                   </T>
                 ) : null}
               </View>
@@ -349,7 +352,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                   alignItems: 'center',
                 }}
               >
-                <T v="label">Belum ada dompet</T>
+                <T v="label">{t('qa.noW')}</T>
                 <Pressable
                   onPress={createDefaultWallet}
                   style={{
@@ -361,13 +364,13 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                   }}
                 >
                   <T v="label" color="#fff">
-                    Buat dompet "Tunai"
+                    {t('qa.mkCash')}
                   </T>
                 </Pressable>
               </View>
             ) : (
               <>
-                <Label>{kind === 'transfer' ? 'Dari dompet' : 'Dompet'}</Label>
+                <Label>{kind === 'transfer' ? t('qa.from') : t('qa.wallet')}</Label>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                   {wallets.map((w) => (
                     <Chip
@@ -379,7 +382,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                         if (toWalletId === w.id) setToWalletId(null);
                       }}
                     >
-                      <T v="label">{w.name}</T>
+                      <T v="label">{nm(w.name)}</T>
                       <T v="caption" muted>
                         {formatRupiah(w.balance)}
                       </T>
@@ -389,7 +392,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
 
                 {kind === 'transfer' ? (
                   <>
-                    <Label>Ke dompet</Label>
+                    <Label>{t('qa.to')}</Label>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                       {wallets
                         .filter((w) => w.id !== walletId)
@@ -402,7 +405,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                               setToWalletId(w.id);
                             }}
                           >
-                            <T v="label">{w.name}</T>
+                            <T v="label">{nm(w.name)}</T>
                             <T v="caption" muted>
                               {formatRupiah(w.balance)}
                             </T>
@@ -410,14 +413,14 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                         ))}
                       {wallets.length < 2 && (
                         <T v="caption" muted style={{ paddingVertical: 10 }}>
-                          Butuh minimal 2 dompet untuk transfer.
+                          {t('qa.need2')}
                         </T>
                       )}
                     </ScrollView>
                   </>
                 ) : (
                   <>
-                    <Label>Kategori</Label>
+                    <Label>{t('qa.cat')}</Label>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                       {kindCats.map((c) => (
                         <Chip
@@ -434,7 +437,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                               size={16}
                               color={categoryId === c.id ? colors.primary : colors.muted}
                             />
-                            <T v="label">{c.name}</T>
+                            <T v="label">{nm(c.name)}</T>
                           </View>
                         </Chip>
                       ))}
@@ -471,7 +474,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
               <TextInput
                 value={note}
                 onChangeText={setNote}
-                placeholder="Catatan (opsional)"
+                placeholder={t('qa.note')}
                 placeholderTextColor={colors.muted}
                 style={{
                   flex: 1,
@@ -526,7 +529,7 @@ export default function QuickAddSheet({ visible, editing, onClose, onSaved }: Pr
                 style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
               >
                 <T v="title" color="#fff">
-                  {editing ? 'Simpan perubahan' : kind === 'expense' ? 'Simpan pengeluaran' : kind === 'income' ? 'Simpan pemasukan' : 'Simpan transfer'}
+                  {editing ? t('qa.sEdit') : kind === 'expense' ? t('qa.sOut') : kind === 'income' ? t('qa.sIn') : t('qa.sTr')}
                 </T>
               </LinearGradient>
             </Pressable>

@@ -14,6 +14,7 @@ import { useAccent } from '../context/Accent';
 import T from '../components/T';
 import { todayStr } from '../utils/date';
 import { migrateDbIfNeeded } from '../db/migrations';
+import { useLang } from '../i18n';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -105,13 +106,14 @@ export default function PengaturanScreen() {
   const colors = useColors();
   const { accent, setAccent, mode, setMode } = useAccent();
   const [busy, setBusy] = useState(false);
+  const { lang, t, setLang } = useLang();
 
   const onBackup = async () => {
     if (busy) return;
     setBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        appAlert('Berbagi file tidak tersedia di perangkat ini');
+        appAlert(t('set.shareNA'));
         return;
       }
       const data = await db.serializeAsync();
@@ -119,9 +121,9 @@ export default function PengaturanScreen() {
       await FileSystem.writeAsStringAsync(uri, toBase64(data), {
         encoding: FileSystem.EncodingType.Base64,
       });
-      await Sharing.shareAsync(uri, { dialogTitle: 'Simpan cadangan Dompet Simkuring' });
+      await Sharing.shareAsync(uri, { dialogTitle: t('set.backupDialog') });
     } catch (e) {
-      appAlert('Gagal membuat cadangan', String(e));
+      appAlert(t('set.backupFail'), String(e));
     } finally {
       setBusy(false);
     }
@@ -144,11 +146,11 @@ export default function PengaturanScreen() {
         "SELECT name FROM bak.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
       );
       if (!v || v.user_version < 1 || bakTables.length === 0) {
-        throw new Error('File ini bukan cadangan dari Dompet Simkuring (versi=' + (v ? v.user_version : 'null') + ', tabel=' + bakTables.length + ')');
+        throw new Error(t('set.notBackup') + ' (versi=' + (v ? v.user_version : 'null') + ', tabel=' + bakTables.length + ')');
       }
       const cur = await db.getFirstAsync<{ user_version: number }>('PRAGMA main.user_version');
       if (v.user_version > (cur?.user_version ?? 0)) {
-        throw new Error('Cadangan ini dari versi aplikasi yang lebih baru. Perbarui aplikasi dulu.');
+        throw new Error(t('set.newerBackup'));
       }
 
       const snap = await db.serializeAsync();
@@ -180,12 +182,12 @@ export default function PengaturanScreen() {
         }
       });
       await db.execAsync('PRAGMA foreign_keys = ON;');
-      appAlert('Berhasil', 'Data berhasil dipulihkan. Buka Beranda untuk melihat hasilnya.');
+      appAlert(t('set.ok'), t('set.restoreOk'));
     } catch (e) {
       try {
         await db.execAsync('PRAGMA foreign_keys = ON;');
       } catch {}
-      appAlert('Gagal memulihkan data', String(e));
+      appAlert(t('set.restoreFail'), String(e));
     } finally {
       if (attached) {
         try {
@@ -211,15 +213,15 @@ export default function PengaturanScreen() {
       if (pick.canceled) return;
       const uri = pick.assets[0].uri;
       appAlert(
-        'Pulihkan data?',
-        'Semua data sekarang akan DIGANTI dengan isi file cadangan. Lanjut?',
+        t('set.restoreQ'),
+        t('set.restoreQD'),
         [
-          { text: 'Batal', style: 'cancel' },
-          { text: 'Pulihkan', style: 'destructive', onPress: () => doRestore(uri) },
+          { text: t('set.cancel'), style: 'cancel' },
+          { text: t('set.restoreBtn'), style: 'destructive', onPress: () => doRestore(uri) },
         ]
       );
     } catch (e) {
-      appAlert('Gagal memilih file', String(e));
+      appAlert(t('set.pickFail'), String(e));
     }
   };
 
@@ -241,12 +243,12 @@ export default function PengaturanScreen() {
         }
       });
       await db.execAsync('PRAGMA foreign_keys = ON;');
-      appAlert('Berhasil', 'Semua data sudah direset. Buka Beranda untuk melihat hasilnya.');
+      appAlert(t('set.ok'), t('set.resetOk'));
     } catch (e) {
       try {
         await db.execAsync('PRAGMA foreign_keys = ON;');
       } catch {}
-      appAlert('Gagal reset', String(e));
+      appAlert(t('set.resetFail'), String(e));
     } finally {
       setBusy(false);
     }
@@ -255,17 +257,17 @@ export default function PengaturanScreen() {
   const onReset = () => {
     if (busy) return;
     appAlert(
-      'Reset semua data?',
-      'Semua dompet, transaksi, anggaran, tabungan, dan transaksi berulang akan DIHAPUS permanen. Disarankan Cadangkan data dulu.',
+      t('set.resetQ'),
+      t('set.resetQD'),
       [
-        { text: 'Batal', style: 'cancel' },
+        { text: t('set.cancel'), style: 'cancel' },
         {
-          text: 'Lanjut',
+          text: t('set.continue'),
           style: 'destructive',
           onPress: () =>
-            appAlert('Yakin?', 'Tindakan ini tidak bisa dibatalkan.', [
-              { text: 'Batal', style: 'cancel' },
-              { text: 'Hapus semua', style: 'destructive', onPress: doReset },
+            appAlert(t('set.sure'), t('set.sureD'), [
+              { text: t('set.cancel'), style: 'cancel' },
+              { text: t('set.deleteAll'), style: 'destructive', onPress: doReset },
             ]),
         },
       ]
@@ -275,7 +277,49 @@ export default function PengaturanScreen() {
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Tema
+        {t('lang.title')}
+      </T>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 20,
+          padding: 4,
+          marginBottom: 20,
+        }}
+      >
+        {([
+          ['id', 'Indonesia'],
+          ['en', 'English'],
+          ['zh', '中文'],
+          ['hi', 'हिन्दी'],
+          ['es', 'Español'],
+          ['ar', 'العربية'],
+          ['fr', 'Français'],
+          ['jv', 'Basa Jawa'],
+          ['su', 'Basa Sunda'],
+        ] as const).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setLang(key)}
+            style={{
+              flexGrow: 1,
+              minWidth: '30%',
+              alignItems: 'center',
+              paddingVertical: 10,
+              borderRadius: 16,
+              backgroundColor: lang === key ? colors.primary : 'transparent',
+            }}
+          >
+            <T v="label" color={lang === key ? '#fff' : colors.muted}>{label}</T>
+          </Pressable>
+        ))}
+      </View>
+      <T v="caption" muted style={{ marginBottom: 8 }}>
+        {t('set.theme')}
       </T>
       <View
         style={{
@@ -289,9 +333,9 @@ export default function PengaturanScreen() {
         }}
       >
         {([
-          ['sistem', 'Sistem', 'phone-portrait-outline'],
-          ['terang', 'Terang', 'sunny-outline'],
-          ['gelap', 'Gelap', 'moon-outline'],
+          ['sistem', t('set.mSystem'), 'phone-portrait-outline'],
+          ['terang', t('set.mLight'), 'sunny-outline'],
+          ['gelap', t('set.mDark'), 'moon-outline'],
         ] as const).map(([key, label, icon]) => {
           const active = mode === key;
           return (
@@ -318,7 +362,7 @@ export default function PengaturanScreen() {
         })}
       </View>
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Warna aplikasi
+        {t('set.accent')}
       </T>
       <View
         style={{
@@ -359,7 +403,7 @@ export default function PengaturanScreen() {
                   {active && <Ionicons name="checkmark" size={18} color="#fff" />}
                 </View>
                 <T v="caption" muted style={{ marginTop: 4, fontSize: 11 }} numberOfLines={1}>
-                  {a.label}
+                  {t('accent.' + a.key, a.label)}
                 </T>
               </Pressable>
             );
@@ -367,66 +411,66 @@ export default function PengaturanScreen() {
         </ScrollView>
       </View>
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Keamanan
+        {t('set.security')}
       </T>
       <Row
         icon="lock-closed-outline"
-        title="Kunci aplikasi"
-        desc={lock.enabled ? 'Aktif, minta PIN saat dibuka' : 'Nonaktif, lindungi dengan PIN atau sidik jari'}
+        title={t('set.lock')}
+        desc={lock.enabled ? t('set.lockOn') : t('set.lockOff')}
         onPress={() => navigation.navigate('Keamanan' as never)}
         busy={false}
       />
       <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Otomatis
+        {t('set.auto')}
       </T>
       <Row
         icon="repeat-outline"
-        title="Transaksi berulang"
-        desc="Gaji bulanan atau tagihan rutin tercatat otomatis"
+        title={t('set.recur')}
+        desc={t('set.recurD')}
         onPress={() => navigation.navigate('Berulang' as never)}
         busy={false}
       />
       <Row
         icon="notifications-outline"
-        title="Notifikasi"
-        desc="Pengingat tagihan, anggaran, dan target tabungan"
+        title={t('set.notif')}
+        desc={t('set.notifD')}
         onPress={() => navigation.navigate('Notifikasi' as never)}
         busy={false}
       />
       <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Data
+        {t('set.data')}
       </T>
       <Row
         icon="cloud-upload-outline"
-        title="Cadangkan data"
-        desc="Simpan semua data ke file, kirim ke Drive atau WhatsApp"
+        title={t('set.backup')}
+        desc={t('set.backupD')}
         onPress={onBackup}
         busy={busy}
       />
       <Row
         icon="cloud-download-outline"
-        title="Pulihkan data"
-        desc="Pilih file cadangan (.db) untuk mengembalikan data"
+        title={t('set.restore')}
+        desc={t('set.restoreD')}
         onPress={onRestore}
         busy={busy}
       />
       <Row
         icon="trash-outline"
-        title="Reset semua data"
-        desc="Hapus semua data, kembali seperti install baru"
+        title={t('set.reset')}
+        desc={t('set.resetD')}
         onPress={onReset}
         busy={busy}
       />
       <View style={{ height: 10 }} />
       <T v="caption" muted style={{ marginBottom: 8 }}>
-        Info
+        {t('set.info')}
       </T>
       <Row
         icon="information-circle-outline"
-        title="Tentang Aplikasi"
-        desc="Versi, pengembang, dan kontak"
+        title={t('set.about')}
+        desc={t('set.aboutD')}
         onPress={() => navigation.navigate('Tentang' as never)}
         busy={false}
       />

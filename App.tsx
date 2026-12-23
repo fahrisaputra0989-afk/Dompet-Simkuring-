@@ -2,7 +2,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import {
@@ -21,6 +21,8 @@ import RecurringScreen from './src/screens/RecurringScreen';
 import KeamananScreen from './src/screens/KeamananScreen';
 import NotifikasiScreen from './src/screens/NotifikasiScreen';
 import PasarScreen from './src/screens/PasarScreen';
+import KalkulatorScreen from './src/screens/KalkulatorScreen';
+import HutangScreen from './src/screens/HutangScreen';
 import TentangScreen from './src/screens/TentangScreen';
 import { QuickAddProvider } from './src/context/QuickAdd';
 import { migrateDbIfNeeded } from './src/db/migrations';
@@ -33,8 +35,8 @@ import { font } from './src/theme/fonts';
 import AnimatedSplash from './src/components/AnimatedSplash';
 import DialogHost from './src/components/AppDialog';
 import PrivacyShield from './src/components/PrivacyShield';
-import { useEffect } from 'react';
 import { autoCheckUpdate } from './src/utils/updatePrompt';
+import { useLang } from './src/i18n';
 
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
@@ -49,6 +51,7 @@ async function initDb(db: SQLiteDatabase) {
 const Stack = createNativeStackNavigator();
 
 function AppInner() {
+  const { t } = useLang();
   const [loaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -61,8 +64,8 @@ function AppInner() {
   const [splashDone, setSplashDone] = useState(false);
   useEffect(() => {
     if (!splashDone) return;
-    const t = setTimeout(autoCheckUpdate, 1000);
-    return () => clearTimeout(t);
+    const tm = setTimeout(autoCheckUpdate, 1000);
+    return () => clearTimeout(tm);
   }, [splashDone]);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -86,33 +89,35 @@ function AppInner() {
 
   return (
     <>
-    {loaded && (
-    <SafeAreaProvider>
-    <LockProvider>
-    <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
-      <QuickAddProvider>
-        <NavigationContainer theme={theme}>
-          <Stack.Navigator screenOptions={{ animation: 'slide_from_right' }}>
-            <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
-            <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: 'Anggaran', ...header }} />
-            <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: 'Target Tabungan', ...header }} />
-            <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: 'Pengaturan', ...header }} />
-            <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: 'Transaksi Berulang', ...header }} />
-            <Stack.Screen name="Keamanan" component={KeamananScreen} options={{ title: 'Keamanan', ...header }} />
-            <Stack.Screen name="Notifikasi" component={NotifikasiScreen} options={{ title: 'Notifikasi', ...header }} />
-            <Stack.Screen name="PasarMarket" component={PasarScreen} options={{ title: 'Pasar', ...header }} />
-            <Stack.Screen name="Tentang" component={TentangScreen} options={{ title: "Tentang Aplikasi", ...header }} />
-          </Stack.Navigator>
-          <StatusBar style="auto" />
-        </NavigationContainer>
-        <DialogHost />
-        <PrivacyShield />
-      </QuickAddProvider>
-    </SQLiteProvider>
-    </LockProvider>
-    </SafeAreaProvider>
-    )}
-    {!splashDone && <AnimatedSplash ready={loaded} onFinish={() => setSplashDone(true)} />}
+      {loaded && (
+        <SafeAreaProvider>
+          <LockProvider>
+            <SQLiteProvider databaseName="dompetku.db" onInit={initDb}>
+              <QuickAddProvider>
+                <NavigationContainer theme={theme}>
+                  <Stack.Navigator screenOptions={{ animation: 'slide_from_right' }}>
+                    <Stack.Screen name="Tabs" component={RootTabs} options={{ headerShown: false }} />
+                    <Stack.Screen name="Anggaran" component={AnggaranScreen} options={{ title: t('bud.budget'), ...header }} />
+                    <Stack.Screen name="Tabungan" component={TabunganScreen} options={{ title: t('nav.goals'), ...header }} />
+                    <Stack.Screen name="Pengaturan" component={PengaturanScreen} options={{ title: t('nav.settings'), ...header }} />
+                    <Stack.Screen name="Berulang" component={RecurringScreen} options={{ title: t('set.recur'), ...header }} />
+                    <Stack.Screen name="Keamanan" component={KeamananScreen} options={{ title: t('set.security'), ...header }} />
+                    <Stack.Screen name="Notifikasi" component={NotifikasiScreen} options={{ title: t('set.notif'), ...header }} />
+                    <Stack.Screen name="PasarMarket" component={PasarScreen} options={{ title: t('seg.pasar'), ...header }} />
+                    <Stack.Screen name="Hutang" component={HutangScreen} options={{ title: t('debt.title'), ...header }} />
+                    <Stack.Screen name="Kalkulator" component={KalkulatorScreen} options={{ title: t('tool.calc'), ...header }} />
+                    <Stack.Screen name="Tentang" component={TentangScreen} options={{ title: t('set.about'), ...header }} />
+                  </Stack.Navigator>
+                  <StatusBar style="auto" />
+                </NavigationContainer>
+                <DialogHost />
+                <PrivacyShield />
+              </QuickAddProvider>
+            </SQLiteProvider>
+          </LockProvider>
+        </SafeAreaProvider>
+      )}
+      {!splashDone && <AnimatedSplash ready={loaded} onFinish={() => setSplashDone(true)} />}
     </>
   );
 }

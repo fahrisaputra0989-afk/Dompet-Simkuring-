@@ -8,6 +8,7 @@ import { formatRupiah, parseRupiah, formatMoney } from '../utils/format';
 import { flagOf } from '../components/CurrencyPicker';
 import { parseAmount, CURRENCIES, loadKursCache, idrPer, relTime } from '../utils/pasar';
 import { todayStr, isValidDate } from '../utils/date';
+import { useLang } from '../i18n';
 import {
   getGoals,
   addGoal,
@@ -23,6 +24,7 @@ import {
 export default function TabunganScreen() {
   const db = useSQLiteContext();
   const colors = useColors();
+  const { t } = useLang();
   const kurs = loadKursCache();
   const perkiraan = (n: number, code: string): string | null => {
     if (code === 'IDR' || !kurs) return null;
@@ -65,10 +67,10 @@ export default function TabunganScreen() {
 
   const onSaveGoal = async () => {
     const nominal = currency === 'IDR' ? parseRupiah(target) : parseAmount(target);
-    if (!name.trim()) return appAlert('Nama target wajib diisi');
-    if (nominal <= 0) return appAlert('Nominal target harus lebih dari nol');
+    if (!name.trim()) return appAlert(t('sav.nameReq'));
+    if (nominal <= 0) return appAlert(t('sav.targetZero'));
     const td = targetDate.trim();
-    if (td && !isValidDate(td)) return appAlert('Format tanggal harus YYYY-MM-DD', 'Contoh: 2027-06-30');
+    if (td && !isValidDate(td)) return appAlert(t('sav.dateFmt'), t('sav.dateEx'));
 
     if (editingId) await updateGoal(db, editingId, name, nominal, td || null);
     else await addGoal(db, name, nominal, td || null, currency);
@@ -85,10 +87,10 @@ export default function TabunganScreen() {
   };
 
   const onDeleteGoal = (g: Goal) => {
-    appAlert('Hapus target?', `"${g.name}" dan semua catatan kontribusinya akan dihapus.`, [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(t('sav.delGoalQ'), `"${g.name}" ${t('sav.delGoalD')}`, [
+      { text: t('sav.cancel'), style: 'cancel' },
       {
-        text: 'Hapus',
+        text: t('sav.delete'),
         style: 'destructive',
         onPress: async () => {
           await deleteGoal(db, g.id);
@@ -105,9 +107,9 @@ export default function TabunganScreen() {
   const onContribute = async (type: 'deposit' | 'withdraw') => {
     if (!selected) return;
     const nominal = selected.currency === 'IDR' ? parseRupiah(cAmount) : parseAmount(cAmount);
-    if (nominal <= 0) return appAlert('Nominal harus lebih dari nol');
+    if (nominal <= 0) return appAlert(t('sav.amtZero'));
     if (type === 'withdraw' && nominal > selected.saved) {
-      return appAlert('Penarikan melebihi progres', `Progres saat ini ${formatMoney(selected.saved, selected.currency)}`);
+      return appAlert(t('sav.overW'), `${t('sav.curProg')} ${formatMoney(selected.saved, selected.currency)}`);
     }
     await addContribution(db, selected.id, type, nominal, todayStr(), cNote);
     setCAmount('');
@@ -117,10 +119,10 @@ export default function TabunganScreen() {
 
   const onDeleteContribution = (c: Contribution) => {
     if (!selected) return;
-    appAlert('Hapus catatan ini?', 'Progres akan dihitung ulang.', [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(t('sav.delContQ'), t('sav.delContD'), [
+      { text: t('sav.cancel'), style: 'cancel' },
       {
-        text: 'Hapus',
+        text: t('sav.delete'),
         style: 'destructive',
         onPress: async () => {
           await deleteContribution(db, c.id, selected.id);
@@ -155,17 +157,17 @@ export default function TabunganScreen() {
     >
       <View style={card}>
         <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 8 }}>
-          {editingId ? 'Ubah target' : 'Target baru'}
+          {editingId ? t('sav.edit') : t('sav.new')}
         </Text>
         <TextInput
           value={name}
           onChangeText={setName}
-          placeholder="Nama target (misal: Laptop)"
+          placeholder={t('sav.namePh')}
           placeholderTextColor={colors.muted}
           style={input}
         />
         <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>
-          Mata uang{editingId ? ' (terkunci saat ubah)' : ''}
+          {t('sav.cur')}{editingId ? ' ' + t('sav.locked') : ''}
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
           {[{ code: 'IDR', flag: '🇮🇩' }, ...CURRENCIES].map((c) => {
@@ -200,7 +202,7 @@ export default function TabunganScreen() {
         <TextInput
           value={target}
           onChangeText={setTarget}
-          placeholder={currency === 'IDR' ? 'Nominal target (Rp)' : 'Nominal target (' + currency + ')'}
+          placeholder={t('sav.targetPh') + ' (' + (currency === 'IDR' ? 'Rp' : currency) + ')'}
           placeholderTextColor={colors.muted}
           keyboardType="numeric"
           style={input}
@@ -208,7 +210,7 @@ export default function TabunganScreen() {
         <TextInput
           value={targetDate}
           onChangeText={setTargetDate}
-          placeholder="Tanggal target (opsional, YYYY-MM-DD)"
+          placeholder={t('sav.datePh')}
           placeholderTextColor={colors.muted}
           keyboardType="numbers-and-punctuation"
           style={input}
@@ -218,20 +220,20 @@ export default function TabunganScreen() {
           style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 12 }}
         >
           <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>
-            {editingId ? 'Simpan perubahan' : 'Buat target'}
+            {editingId ? t('sav.saveEdit') : t('sav.create')}
           </Text>
         </Pressable>
         {editingId && (
           <Pressable onPress={resetGoalForm} style={{ padding: 12 }}>
-            <Text style={{ color: colors.muted, textAlign: 'center' }}>Batal ubah</Text>
+            <Text style={{ color: colors.muted, textAlign: 'center' }}>{t('sav.cancelEdit')}</Text>
           </Pressable>
         )}
       </View>
 
       <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>
-        Ketuk target untuk catat setoran/penarikan, tekan lama untuk hapus
+        {t('sav.hint')}
       </Text>
-      {goals.length === 0 && <Text style={{ color: colors.muted }}>Belum ada target tabungan.</Text>}
+      {goals.length === 0 && <Text style={{ color: colors.muted }}>{t('sav.none')}</Text>}
 
       {goals.map((g) => {
         const pct = Math.max(0, Math.min(100, Math.round((g.saved / g.target_amount) * 100)));
@@ -250,7 +252,7 @@ export default function TabunganScreen() {
                   <Text style={{ color: colors.text, fontWeight: '600', flex: 1 }} numberOfLines={1}>{g.name}</Text>
                 </View>
                 <Text style={{ color: colors.primary, fontWeight: '600' }}>
-                  {done ? 'Tercapai ✓' : `${pct}%`}
+                  {done ? t('sav.done') + ' ✓' : `${pct}%`}
                 </Text>
               </View>
               <View
@@ -265,32 +267,32 @@ export default function TabunganScreen() {
                 <View style={{ height: 8, width: `${pct}%`, backgroundColor: colors.primary }} />
               </View>
               <Text style={{ color: colors.muted, marginTop: 8 }}>
-                {formatMoney(g.saved, g.currency)} dari {formatMoney(g.target_amount, g.currency)}
+                {formatMoney(g.saved, g.currency)} {t('sav.of')} {formatMoney(g.target_amount, g.currency)}
               </Text>
               {g.currency !== 'IDR' && (
                 <Text style={{ color: colors.muted, fontSize: 12 }}>
                   {kurs
-                    ? '≈ ' + perkiraan(g.saved, g.currency) + ' dari ' + perkiraan(g.target_amount, g.currency) + ' · kurs ' + relTime(kurs.at)
-                    : 'Kurs belum ada, buka tab Pasar dulu buat ambil kurs'}
+                    ? '≈ ' + perkiraan(g.saved, g.currency) + ' dari ' + perkiraan(g.target_amount, g.currency) + ' · ' + t('sav.rate') + ' ' + relTime(kurs.at)
+                    : t('home.fxNone')}
                 </Text>
               )}
               {g.target_date && (
-                <Text style={{ color: colors.muted }}>Target: {g.target_date}</Text>
+                <Text style={{ color: colors.muted }}>{t('sav.target')}: {g.target_date}</Text>
               )}
               <Pressable onPress={() => onEditGoal(g)} style={{ marginTop: 8 }}>
-                <Text style={{ color: colors.primary }}>Ubah target</Text>
+                <Text style={{ color: colors.primary }}>{t('sav.edit')}</Text>
               </Pressable>
             </Pressable>
 
             {isSel && (
               <View style={[card, { backgroundColor: colors.primarySoft }]}>
                 <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 8 }}>
-                  Catat kontribusi
+                  {t('sav.contrib')}
                 </Text>
                 <TextInput
                   value={cAmount}
                   onChangeText={setCAmount}
-                  placeholder={g.currency === 'IDR' ? 'Nominal (Rp)' : 'Nominal (' + g.currency + ')'}
+                  placeholder={t('sav.amount') + ' (' + (g.currency === 'IDR' ? 'Rp' : g.currency) + ')'}
                   placeholderTextColor={colors.muted}
                   keyboardType="numeric"
                   style={[input, { backgroundColor: colors.card }]}
@@ -298,7 +300,7 @@ export default function TabunganScreen() {
                 <TextInput
                   value={cNote}
                   onChangeText={setCNote}
-                  placeholder="Catatan (opsional)"
+                  placeholder={t('sav.notePh')}
                   placeholderTextColor={colors.muted}
                   style={[input, { backgroundColor: colors.card }]}
                 />
@@ -307,7 +309,7 @@ export default function TabunganScreen() {
                     onPress={() => onContribute('deposit')}
                     style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 12, padding: 12 }}
                   >
-                    <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>Setor</Text>
+                    <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>{t('sav.deposit')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => onContribute('withdraw')}
@@ -319,20 +321,17 @@ export default function TabunganScreen() {
                       padding: 12,
                     }}
                   >
-                    <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '600' }}>
-                      Tarik
-                    </Text>
+                    <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '600' }}>{t('sav.withdraw')}</Text>
                   </Pressable>
                 </View>
                 <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
-                  Ini hanya catatan progres. Saldo dompet tidak berubah. Kalau uangnya benar-benar
-                  dipindah antar dompet, catat juga sebagai Transfer.
+                  {t('sav.note')}
                 </Text>
 
                 <Text style={{ color: colors.text, fontWeight: '600', marginTop: 12, marginBottom: 6 }}>
-                  Riwayat kontribusi
+                  {t('sav.history')}
                 </Text>
-                {contribs.length === 0 && <Text style={{ color: colors.muted }}>Belum ada catatan.</Text>}
+                {contribs.length === 0 && <Text style={{ color: colors.muted }}>{t('sav.noRec')}</Text>}
                 {contribs.map((c) => (
                   <Pressable
                     key={c.id}
@@ -341,7 +340,7 @@ export default function TabunganScreen() {
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text style={{ color: colors.text }}>
-                        {c.type === 'deposit' ? 'Setor' : 'Tarik'}
+                        {c.type === 'deposit' ? t('sav.deposit') : t('sav.withdraw')}
                         <Text style={{ color: colors.muted }}> · {c.contribution_date}</Text>
                       </Text>
                       <Text
@@ -359,7 +358,7 @@ export default function TabunganScreen() {
                 ))}
                 {contribs.length > 0 && (
                   <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
-                    Tekan lama catatan untuk menghapus
+                    {t('sav.holdDel')}
                   </Text>
                 )}
               </View>

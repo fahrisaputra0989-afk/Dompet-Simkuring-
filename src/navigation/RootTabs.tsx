@@ -13,6 +13,7 @@ import BerandaScreen from '../screens/BerandaScreen';
 import TransaksiScreen from '../screens/TransaksiScreen';
 import DompetScreen from '../screens/DompetScreen';
 import AnalisisPasarScreen from '../screens/AnalisisPasarScreen';
+import { useLang } from '../i18n';
 
 const Tab = createBottomTabNavigator();
 
@@ -39,6 +40,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { open } = useQuickAdd();
+  const { t } = useLang();
 
   const tabs = state.routes.map((route, index) => {
     const focused = state.index === index;
@@ -54,7 +56,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
       <Pressable key={route.key} onPress={onPress} style={{ flex: 1, alignItems: 'center' }}>
         <View
           style={{
-            width: 54,
+            width: 46,
             height: 30,
             borderRadius: 15,
             alignItems: 'center',
@@ -65,26 +67,31 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
           <Ionicons name={(focused ? on : off) as any} size={22} color={focused ? colors.primary : colors.muted} />
         </View>
         <T
+          numberOfLines={1}
           v="caption"
           color={focused ? colors.primary : colors.muted}
           style={{ fontSize: 11, marginTop: 2, fontFamily: focused ? font.bold : font.medium }}
         >
-          {route.name === 'Analisis' ? 'Analisis' : route.name}
+          {t('tab.' + route.name)}
         </T>
       </Pressable>
     );
   });
 
   const centerSlot = (
-    <View key="center" style={{ flex: 1, alignItems: 'center' }}>
+    <View key="center" style={{ width: 62, alignItems: 'center' }}>
       <View style={{ height: 30 }} />
       <T v="caption" muted style={{ fontSize: 11, marginTop: 2 }}>
-        Catat
+        {t('tab.Catat')}
       </T>
     </View>
   );
 
-  const items = [...tabs.slice(0, 2), centerSlot, ...tabs.slice(2)];
+  const items = [
+    <View key="left" style={{ flex: 1, flexDirection: 'row' }}>{tabs.slice(0, 2)}</View>,
+    centerSlot,
+    <View key="right" style={{ flex: 1, flexDirection: 'row' }}>{tabs.slice(2)}</View>,
+  ];
 
   return (
     <View style={{ backgroundColor: colors.background }}>
@@ -137,6 +144,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
 
 export default function RootTabs() {
   const colors = useColors();
+  const { t } = useLang();
   return (
     <Tab.Navigator
       tabBar={(props) => <TabBar {...props} />}

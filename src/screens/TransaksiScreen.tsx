@@ -1,3 +1,4 @@
+import { nm } from '../i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { View, TextInput, Pressable, SectionList, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,23 +17,24 @@ import { relDay } from '../utils/greeting';
 import { getAllCategories, type Category } from '../db/categoryRepo';
 import { getTransactions, addTransaction, addTransfer, deleteTransaction, type TxRow, type TxType } from '../db/transactionRepo';
 import { fmtDate, addDays, todayStr } from '../utils/date';
+import { useLang } from '../i18n';
 
 type DateRange = { key: string; from: string; to: string } | null;
 const DATE_CHIPS: { key: string; label: string; get: () => DateRange }[] = [
-  { key: 'all', label: 'Semua tanggal', get: () => null },
-  { key: 'today', label: 'Hari ini', get: () => { const t = todayStr(); return { key: 'today', from: t, to: t }; } },
-  { key: 'yesterday', label: 'Kemarin', get: () => { const y = fmtDate(addDays(new Date(), -1)); return { key: 'yesterday', from: y, to: y }; } },
-  { key: 'month', label: 'Bulan ini', get: () => { const t = todayStr(); return { key: 'month', from: t.slice(0, 7) + '-01', to: t }; } },
-  { key: 'lastmonth', label: 'Bulan lalu', get: () => { const n = new Date(); return { key: 'lastmonth', from: fmtDate(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: fmtDate(new Date(n.getFullYear(), n.getMonth(), 0)) }; } },
-  { key: '7d', label: '7 hari', get: () => ({ key: '7d', from: fmtDate(addDays(new Date(), -6)), to: todayStr() }) },
-  { key: '30d', label: '30 hari', get: () => ({ key: '30d', from: fmtDate(addDays(new Date(), -29)), to: todayStr() }) },
+  { key: 'all', label: 'tx.dAll', get: () => null },
+  { key: 'today', label: 'tx.dToday', get: () => { const t = todayStr(); return { key: 'today', from: t, to: t }; } },
+  { key: 'yesterday', label: 'tx.dYest', get: () => { const y = fmtDate(addDays(new Date(), -1)); return { key: 'yesterday', from: y, to: y }; } },
+  { key: 'month', label: 'tx.dMonth', get: () => { const t = todayStr(); return { key: 'month', from: t.slice(0, 7) + '-01', to: t }; } },
+  { key: 'lastmonth', label: 'tx.dLast', get: () => { const n = new Date(); return { key: 'lastmonth', from: fmtDate(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: fmtDate(new Date(n.getFullYear(), n.getMonth(), 0)) }; } },
+  { key: '7d', label: 'tx.d7', get: () => ({ key: '7d', from: fmtDate(addDays(new Date(), -6)), to: todayStr() }) },
+  { key: '30d', label: 'tx.d30', get: () => ({ key: '30d', from: fmtDate(addDays(new Date(), -29)), to: todayStr() }) },
 ];
 
 const TYPES: { key: TxType | null; label: string }[] = [
-  { key: null, label: 'Semua' },
-  { key: 'expense', label: 'Pengeluaran' },
-  { key: 'income', label: 'Pemasukan' },
-  { key: 'transfer', label: 'Transfer' },
+  { key: null, label: 'tx.fAll' },
+  { key: 'expense', label: 'tx.fExp' },
+  { key: 'income', label: 'tx.fInc' },
+  { key: 'transfer', label: 'tx.transfer' },
 ];
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -64,6 +66,7 @@ export default function TransaksiScreen() {
   const { open } = useQuickAdd();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { t } = useLang();
   const [rows, setRows] = useState<TxRow[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
@@ -151,7 +154,7 @@ export default function TransaksiScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Cari catatan atau kategori"
+            placeholder={t('tx.search')}
             placeholderTextColor={colors.muted}
             style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.text }}
           />
@@ -167,13 +170,13 @@ export default function TransaksiScreen() {
           </Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-          {TYPES.map((t) => (
-            <Chip key={t.label} label={t.label} active={fType === t.key} onPress={() => setFType(t.key)} />
+          {TYPES.map((ty) => (
+            <Chip key={ty.label} label={t(ty.label)} active={fType === ty.key} onPress={() => setFType(ty.key)} />
           ))}
         </ScrollView>
         {showCats && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-            <Chip label="Semua kategori" active={fCat == null} onPress={() => setFCat(null)} />
+            <Chip label={t('tx.allCat')} active={fCat == null} onPress={() => setFCat(null)} />
             {cats.map((c) => (
               <Chip key={c.id} label={c.name} active={fCat === c.id} onPress={() => setFCat(c.id)} />
             ))}
@@ -182,7 +185,7 @@ export default function TransaksiScreen() {
         {showDates && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
             {DATE_CHIPS.map((d) => (
-              <Chip key={d.key} label={d.label} active={(range?.key ?? 'all') === d.key} onPress={() => setRange(d.get())} />
+              <Chip key={d.key} label={t(d.label)} active={(range?.key ?? 'all') === d.key} onPress={() => setRange(d.get())} />
             ))}
           </ScrollView>
         )}
@@ -197,7 +200,7 @@ export default function TransaksiScreen() {
           <View style={{ alignItems: 'center', marginTop: 60 }}>
             <Ionicons name="receipt-outline" size={32} color={colors.muted} />
             <T v="body" muted style={{ marginTop: 8 }}>
-              Belum ada transaksi
+              {t('home.empty')}
             </T>
           </View>
         }
@@ -246,10 +249,10 @@ export default function TransaksiScreen() {
               </View>
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <T v="label" numberOfLines={1}>
-                  {isTransfer ? 'Transfer' : r.category_name}
+                  {isTransfer ? t('tx.transfer') : nm(r.category_name)}
                 </T>
                 <T v="caption" muted numberOfLines={1}>
-                  {isTransfer ? `${r.from_name} → ${r.to_name}` : r.wallet_name}
+                  {isTransfer ? `${nm(r.from_name)} → ${nm(r.to_name)}` : nm(r.wallet_name)}
                   {r.note ? ` · ${r.note}` : ''}
                 </T>
               </View>
@@ -269,7 +272,7 @@ export default function TransaksiScreen() {
           );
         }}
       />
-      <Snackbar message={deleted ? "Transaksi dihapus" : null} actionLabel="Urungkan" onAction={undo} onDismiss={() => setDeleted(null)} />
+      <Snackbar message={deleted ? t('tx.deleted') : null} actionLabel={t('tx.undo')} onAction={undo} onDismiss={() => setDeleted(null)} />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { translate } from '../i18n';
 export function todayStr(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
@@ -8,11 +9,17 @@ export function monthPrefix(): string {
   return todayStr().slice(0, 7);
 }
 
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN: string[] = new Array(12).fill('');
+for (let i = 0; i < 12; i++) {
+  Object.defineProperty(BULAN, i, { get: () => translate('month.' + i), enumerable: true });
+}
+function monthYear(m: number, y: number): string {
+  return translate('fmt.monthYear').replace('{m}', BULAN[m]).replace('{y}', String(y));
+}
 
 export function monthLabel(): string {
   const d = new Date();
-  return `${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+  return monthYear(d.getMonth(), d.getFullYear());
 }
 
 export function isValidDate(s: string): boolean {
@@ -51,7 +58,7 @@ export function getRange(period: 'week' | 'month' | 'year', offset: number): Dat
     return {
       start: fmtDate(start),
       end: fmtDate(end),
-      label: `${fmtDate(start)} s/d ${fmtDate(end)}`,
+      label: `${fmtDate(start)} ${translate('range.to')} ${fmtDate(end)}`,
     };
   }
   if (period === 'month') {
@@ -60,7 +67,7 @@ export function getRange(period: 'week' | 'month' | 'year', offset: number): Dat
     return {
       start: fmtDate(start),
       end: fmtDate(end),
-      label: `${BULAN[start.getMonth()]} ${start.getFullYear()}`,
+      label: monthYear(start.getMonth(), start.getFullYear()),
     };
   }
   const y = now.getFullYear() + offset;
@@ -77,6 +84,6 @@ export function previousRange(period: Period, offset: number, current: DateRange
   return {
     start: fmtDate(ps),
     end: fmtDate(pe),
-    label: `${fmtDate(ps)} s/d ${fmtDate(pe)}`,
+    label: `${fmtDate(ps)} ${translate('range.to')} ${fmtDate(pe)}`,
   };
 }

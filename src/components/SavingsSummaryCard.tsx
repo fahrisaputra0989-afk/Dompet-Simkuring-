@@ -8,11 +8,13 @@ import T from './T';
 import { flagOf } from './CurrencyPicker';
 import Card from './Card';
 import { getGoals, type Goal } from '../db/savingsRepo';
+import { useLang } from '../i18n';
 
 export default function SavingsSummaryCard() {
   const db = useSQLiteContext();
   const colors = useColors();
   const navigation = useNavigation();
+  const { t } = useLang();
   const [goals, setGoals] = useState<Goal[]>([]);
 
   useFocusEffect(
@@ -35,46 +37,27 @@ export default function SavingsSummaryCard() {
     <Pressable onPress={() => navigation.navigate('Tabungan' as never)} style={{ flex: 1 }}>
       <Card style={{ marginBottom: 0, padding: 14, height: 138, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 14,
-              backgroundColor: colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="flag-outline" size={16} color={colors.primary} />
           </View>
-          <T v="label">Tabungan</T>
+          <T v="label">{t('card.sav')}</T>
         </View>
 
         {goals.length === 0 ? (
           <View>
-            <T v="label" muted>
-              Belum ada target
-            </T>
-            <T v="label" color={colors.primary}>
-              Buat target ›
-            </T>
+            <T v="label" muted>{t('card.noGoal')}</T>
+            <T v="label" color={colors.primary}>{t('sav.create')} ›</T>
           </View>
         ) : active.length === 0 ? (
           <View>
-            <T v="title" color={colors.primary} style={{ fontSize: 20 }}>
-              Tercapai ✓
-            </T>
-            <T v="caption" muted>
-              {done} target selesai
-            </T>
+            <T v="title" color={colors.primary} style={{ fontSize: 20 }}>{t('sav.done')} ✓</T>
+            <T v="caption" muted>{t('card.goalsDone').replace('{n}', String(done))}</T>
           </View>
         ) : (
           <View>
-            <T v="title" color={colors.primary} style={{ fontSize: 24 }}>
-              {pct}%
-            </T>
+            <T v="title" color={colors.primary} style={{ fontSize: 24 }}>{pct}%</T>
             <T v="caption" muted numberOfLines={1}>
-              {active.length} target aktif · {flags.map(flagOf).join(' ')}
+              {t('card.goalsActive').replace('{n}', String(active.length))} · {flags.map(flagOf).join(' ')}
             </T>
           </View>
         )}

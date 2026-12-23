@@ -34,6 +34,7 @@ import {
   type Quote,
   type CryptoData,
 } from '../utils/pasar';
+import { useLang } from '../i18n';
 
 type Sec<D> = { cache: Cached<D> | null; error: string | null; loading: boolean };
 
@@ -41,6 +42,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function PasarScreen() {
   const colors = useColors();
+  const { t: tr } = useLang();
   const insets = useSafeAreaInsets();
   const headerH = useContext(HeaderHeightContext) ?? 0;
   const topPad = headerH > 0 ? 12 : insets.top + 12;
@@ -139,15 +141,15 @@ export default function PasarScreen() {
   const onAdd = async () => {
     const t = normTicker(tickerText);
     if (!t) {
-      appAlert('Kode saham tidak valid', 'Contoh: BBCA, TLKM, GOTO');
+      appAlert(tr('pas.badTicker'), tr('pas.badTickerD'));
       return;
     }
     if (watch.includes(t)) {
-      appAlert('Sudah ada di daftar pantauan');
+      appAlert(tr('pas.dup'));
       return;
     }
     if (watch.length >= MAX_WATCH) {
-      appAlert('Daftar penuh', 'Maksimal ' + MAX_WATCH + ' saham. Hapus salah satu dulu.');
+      appAlert(tr('pas.full'), tr('pas.fullD').replace('{n}', String(MAX_WATCH)));
       return;
     }
     setAdding(true);
@@ -158,17 +160,17 @@ export default function PasarScreen() {
       setQuotes((p) => ({ ...p, [t]: c }));
       setTickerText('');
     } catch (e) {
-      appAlert('Gagal menambah saham', msg(e));
+      appAlert(tr('pas.addFail'), msg(e));
     } finally {
       setAdding(false);
     }
   };
 
   const onRemove = (t: string) => {
-    appAlert('Hapus ' + t + ' dari pantauan?', undefined, [
-      { text: 'Batal', style: 'cancel' },
+    appAlert(tr('pas.delQ').replace('{t}', t), undefined, [
+      { text: tr('pas.cancel'), style: 'cancel' },
       {
-        text: 'Hapus',
+        text: tr('pas.delete'),
         style: 'destructive',
         onPress: () => {
           removeWatch(t);
@@ -203,7 +205,7 @@ export default function PasarScreen() {
   const errLine = (e: string | null, at?: number) =>
     e ? (
       <T v="caption" color={colors.expense} style={{ marginBottom: 8 }}>
-        {'Gagal memperbarui: ' + e + (at ? '. Menampilkan data ' + relTime(at) + '.' : '.')}
+        {tr('pas.updFail') + ' ' + e + (at ? '. ' + tr('pas.showing') + ' ' + relTime(at) + '.' : '.')}
       </T>
     ) : null;
 
@@ -242,11 +244,11 @@ export default function PasarScreen() {
       }
     >
       <T v="caption" muted>
-        Tarik ke bawah untuk memperbarui
+        {tr('pas.pull')}
       </T>
 
       {/* ---- Kurs ---- */}
-      {head('Kurs ke Rupiah', kurs.cache?.at, kurs.loading)}
+      {head(tr('pas.kurs'), kurs.cache?.at, kurs.loading)}
       {errLine(kurs.error, kurs.cache?.at)}
       {rates ? (
         <Card style={{ padding: 6 }}>
@@ -283,7 +285,7 @@ export default function PasarScreen() {
         !kurs.loading && (
           <Card>
             <T v="body" muted>
-              Belum ada data kurs.
+              {tr('pas.noKurs')}
             </T>
           </Card>
         )
@@ -292,14 +294,14 @@ export default function PasarScreen() {
       {/* ---- Konverter ---- */}
       {rates && (
         <>
-          {head('Konverter')}
+          {head(tr('pas.conv'))}
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <TextInput
                 value={amountText}
                 onChangeText={setAmountText}
                 keyboardType="decimal-pad"
-                placeholder={rev ? 'Jumlah Rupiah' : 'Jumlah ' + code}
+                placeholder={rev ? tr('pas.amtIdr') : tr('pas.amt') + ' ' + code}
                 placeholderTextColor={colors.muted}
                 style={[inputStyle, { flex: 1 }]}
               />
@@ -346,7 +348,7 @@ export default function PasarScreen() {
               })}
             </ScrollView>
             <T v="caption" muted style={{ marginTop: 12 }}>
-              {rev ? 'Rupiah ke ' + code : code + ' ke Rupiah'}
+              {rev ? tr('pas.idr') + ' → ' + code : code + ' → ' + tr('pas.idr')}
             </T>
             <T v="title" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
               {convText}
@@ -356,12 +358,12 @@ export default function PasarScreen() {
       )}
 
       {/* ---- Saham ---- */}
-      {head('Saham (IDX)', sahamAt, sahamLoading)}
+      {head(tr('pas.stocks'), sahamAt, sahamLoading)}
       {errLine(sahamErr, sahamAt)}
       <Card style={{ padding: 6 }}>
         {watch.length === 0 && (
           <T v="body" muted style={{ padding: 12 }}>
-            Belum ada saham. Tambahkan kodenya di bawah.
+            {tr('pas.noStock')}
           </T>
         )}
         {watch.map((t, i) => {
@@ -384,7 +386,7 @@ export default function PasarScreen() {
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <T v="label">{t}</T>
                 <T v="caption" muted numberOfLines={1}>
-                  {q ? q.name : 'Menunggu data...'}
+                  {q ? q.name : tr('pas.waiting')}
                 </T>
               </View>
               {q ? (
@@ -407,7 +409,7 @@ export default function PasarScreen() {
           onChangeText={setTickerText}
           autoCapitalize="characters"
           autoCorrect={false}
-          placeholder="Kode saham, mis. GOTO"
+          placeholder={tr('pas.tickerPh')}
           placeholderTextColor={colors.muted}
           style={[inputStyle, { flex: 1 }]}
         />
@@ -426,18 +428,16 @@ export default function PasarScreen() {
           {adding ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <T v="label" color="#fff">
-              Tambah
-            </T>
+            <T v="label" color="#fff">{tr('pas.add')}</T>
           )}
         </Pressable>
       </View>
       <T v="caption" muted style={{ marginTop: 6 }}>
-        Tahan lama pada satu saham untuk menghapusnya.
+        {tr('pas.holdDel')}
       </T>
 
       {/* ---- Kripto ---- */}
-      {head('Kripto', crypto.cache?.at, crypto.loading)}
+      {head(tr('pas.crypto'), crypto.cache?.at, crypto.loading)}
       {errLine(crypto.error, crypto.cache?.at)}
       {crypto.cache ? (
         <Card style={{ padding: 6 }}>
@@ -464,7 +464,7 @@ export default function PasarScreen() {
                 <View style={{ alignItems: 'flex-end' }}>
                   <T v="label">{fmtRp(d.price, 0)}</T>
                   <T v="caption" color={changeColor(d.change)}>
-                    {d.change == null ? '-' : (d.change >= 0 ? '▲ ' : '▼ ') + fmtPct(d.change) + ' (24 jam)'}
+                    {d.change == null ? '-' : (d.change >= 0 ? '▲ ' : '▼ ') + fmtPct(d.change) + ' (' + tr('pas.h24') + ')'}
                   </T>
                 </View>
               </View>
@@ -475,14 +475,14 @@ export default function PasarScreen() {
         !crypto.loading && (
           <Card>
             <T v="body" muted>
-              Belum ada data kripto.
+              {tr('pas.noCrypto')}
             </T>
           </Card>
         )
       )}
 
       <T v="caption" muted style={{ marginTop: 22, textAlign: 'center' }}>
-        Kurs: ExchangeRate-API · Saham: Yahoo Finance (bisa tertunda) · Kripto: CoinGecko. Hanya informasi, bukan saran investasi.
+        {tr('pas.foot')}
       </T>
     </ScrollView>
   );

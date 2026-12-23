@@ -1,26 +1,32 @@
 import { todayStr, fmtDate, parseDate, addDays } from './date';
+import { translate } from '../i18n';
 
-export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const BULAN_PENUH = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+// Array yang isinya ikut bahasa aktif (dipakai file lain: MON[bulan - 1])
+export const MON: string[] = new Array(12).fill('');
+for (let i = 0; i < 12; i++) {
+  Object.defineProperty(MON, i, { get: () => translate('mon.' + i), enumerable: true });
+}
 
 export function greeting(): string {
   const h = new Date().getHours();
-  if (h < 11) return 'Selamat pagi';
-  if (h < 15) return 'Selamat siang';
-  if (h < 18) return 'Selamat sore';
-  return 'Selamat malam';
+  if (h < 11) return translate('greet.1');
+  if (h < 15) return translate('greet.2');
+  if (h < 18) return translate('greet.3');
+  return translate('greet.4');
 }
 
 export function todayLong(): string {
   const d = new Date();
-  return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN_PENUH[d.getMonth()]}`;
+  return translate('fmt.todayLong')
+    .replace('{wd}', translate('wd.' + d.getDay()))
+    .replace('{d}', String(d.getDate()))
+    .replace('{m}', translate('month.' + d.getMonth()));
 }
 
 export function relDay(s: string): string {
   const t = todayStr();
-  if (s === t) return 'Hari ini';
-  if (s === fmtDate(addDays(parseDate(t), -1))) return 'Kemarin';
+  if (s === t) return translate('day.today');
+  if (s === fmtDate(addDays(parseDate(t), -1))) return translate('day.yesterday');
   const [, m, d] = s.split('-').map(Number);
-  return `${d} ${MON[m - 1]}`;
+  return translate('fmt.short').replace('{d}', String(d)).replace('{m}', MON[m - 1]);
 }

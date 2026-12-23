@@ -1,3 +1,4 @@
+import { translate } from '../i18n';
 import { type SQLiteDatabase } from 'expo-sqlite';
 import { addDays, fmtDate, parseDate, todayStr } from '../utils/date';
 
@@ -33,9 +34,9 @@ export function nextDate(freq: Freq, current: string, anchorDay: number): string
 }
 
 export function scheduleLabel(r: { frequency: Freq; anchor_day: number }): string {
-  if (r.frequency === 'daily') return 'Setiap hari';
-  if (r.frequency === 'weekly') return 'Setiap minggu';
-  return 'Setiap bulan tgl ' + r.anchor_day;
+  if (r.frequency === 'daily') return translate('sch.daily');
+  if (r.frequency === 'weekly') return translate('sch.weekly');
+  return translate('sch.monthly') + ' ' + r.anchor_day;
 }
 
 export async function getRules(db: SQLiteDatabase): Promise<RuleRow[]> {

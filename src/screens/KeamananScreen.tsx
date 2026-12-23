@@ -8,6 +8,7 @@ import Card from '../components/Card';
 import PinPad from '../components/PinPad';
 import { useLock, DELAYS } from '../context/Lock';
 import { getPrivacy, setPrivacy } from '../utils/privacy';
+import { useLang } from '../i18n';
 
 type Flow = null | 'setup' | 'change' | 'disable';
 type Step = 'verify' | 'new' | 'confirm';
@@ -15,6 +16,7 @@ type Step = 'verify' | 'new' | 'confirm';
 export default function KeamananScreen() {
   const colors = useColors();
   const lock = useLock();
+  const { t } = useLang();
   const [priv, setPriv] = useState(getPrivacy());
 
   const [flow, setFlow] = useState<Flow>(null);
@@ -33,14 +35,14 @@ export default function KeamananScreen() {
     if (step === 'verify') {
       const r = await lock.verifyPin(pin);
       if (!r.ok) {
-        setErr(r.wait > 0 ? 'Terlalu banyak percobaan. Coba lagi ' + r.wait + ' detik.' : 'PIN salah');
+        setErr(r.wait > 0 ? t('sec.tooMany').replace('{n}', String(r.wait)) : t('sec.wrong'));
         return;
       }
       setErr('');
       if (flow === 'disable') {
         await lock.disable();
         setFlow(null);
-        appAlert('Kunci aplikasi dimatikan');
+        appAlert(t('sec.off'));
       } else {
         setStep('new');
       }
@@ -53,7 +55,7 @@ export default function KeamananScreen() {
       return;
     }
     if (pin !== first) {
-      setErr('PIN tidak sama, ulangi dari awal');
+      setErr(t('sec.mismatch'));
       setFirst('');
       setStep('new');
       return;
@@ -62,26 +64,23 @@ export default function KeamananScreen() {
       await lock.setPin(pin);
       const wasChange = flow === 'change';
       setFlow(null);
-      appAlert('Berhasil', wasChange ? 'PIN berhasil diganti.' : 'Kunci aplikasi aktif.');
+      appAlert(t('sec.ok'), wasChange ? t('sec.changed') : t('sec.active'));
     } catch (e) {
-      appAlert('Gagal menyimpan PIN', String(e));
+      appAlert(t('sec.saveFail'), String(e));
     }
   };
 
   const onBioToggle = async (v: boolean) => {
     const ok = await lock.toggleBio(v);
     if (v && !ok) {
-      appAlert(
-        'Sidik jari tidak aktif',
-        'Biometrik belum diatur di HP ini, atau verifikasinya dibatalkan.'
-      );
+      appAlert(t('sec.bioOff'), t('sec.bioOffD'));
     }
   };
 
   if (flow) {
     const title =
-      step === 'verify' ? 'Masukkan PIN sekarang' : step === 'new' ? 'Buat PIN baru' : 'Ulangi PIN baru';
-    const subtitle = step === 'verify' ? undefined : '6 digit angka';
+      step === 'verify' ? t('sec.tVerify') : step === 'new' ? t('sec.tNew') : t('sec.tConfirm');
+    const subtitle = step === 'verify' ? undefined : t('sec.digits');
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
         <PinPad title={title} subtitle={subtitle} error={err} onComplete={onPin} onCancel={() => setFlow(null)} />
@@ -136,11 +135,11 @@ export default function KeamananScreen() {
             color={colors.primary}
           />
         </View>
-        <T v="title">{lock.enabled ? 'Kunci aplikasi aktif' : 'Kunci aplikasi nonaktif'}</T>
+        <T v="title">{lock.enabled ? t('sec.hOn') : t('sec.hOff')}</T>
         <T v="body" muted style={{ textAlign: 'center', marginTop: 4 }}>
           {lock.enabled
-            ? 'Dompet Simkuring minta PIN setiap dibuka.'
-            : 'Lindungi data keuanganmu dengan PIN 6 digit.'}
+            ? t('sec.dOn')
+            : t('sec.dOff')}
         </T>
       </Card>
 
@@ -154,28 +153,24 @@ export default function KeamananScreen() {
             alignItems: 'center',
           }}
         >
-          <T v="label" color="#fff">
-            Aktifkan kunci aplikasi
-          </T>
+          <T v="label" color="#fff">{t('sec.enable')}</T>
         </Pressable>
       ) : (
         <>
           <Pressable onPress={() => start('change')} style={rowStyle}>
             {iconBox('key-outline', colors.primary, colors.primarySoft)}
             <View style={{ flex: 1 }}>
-              <T v="label">Ubah PIN</T>
-              <T v="caption" muted>
-                Ganti dengan PIN 6 digit yang baru
-              </T>
+              <T v="label">{t('sec.change')}</T>
+              <T v="caption" muted>{t('sec.changeD')}</T>
             </View>
           </Pressable>
 
           <View style={rowStyle}>
             {iconBox('finger-print', colors.primary, colors.primarySoft)}
             <View style={{ flex: 1 }}>
-              <T v="label">Buka dengan sidik jari</T>
+              <T v="label">{t('sec.bio')}</T>
               <T v="caption" muted>
-                {lock.bioAvailable ? 'PIN tetap bisa dipakai kapan saja' : 'Belum diatur di HP ini'}
+                {lock.bioAvailable ? t('sec.bioOk') : t('sec.bioNo')}
               </T>
             </View>
             <Switch
@@ -190,10 +185,8 @@ export default function KeamananScreen() {
           <View style={rowStyle}>
             {iconBox('eye-off', colors.primary, colors.primarySoft)}
             <View style={{ flex: 1 }}>
-              <T v="label">Layar blank di recent apps</T>
-              <T v="caption" muted>
-                Isi app disembunyikan saat keluar. Screenshot tetap bisa
-              </T>
+              <T v="label">{t('sec.blank')}</T>
+              <T v="caption" muted>{t('sec.blankD')}</T>
             </View>
             <Switch
               value={priv}
@@ -206,9 +199,7 @@ export default function KeamananScreen() {
             />
           </View>
 
-          <T v="caption" muted style={{ marginTop: 8, marginBottom: 8 }}>
-            Kunci otomatis setelah aplikasi di latar belakang
-          </T>
+          <T v="caption" muted style={{ marginTop: 8, marginBottom: 8 }}>{t('sec.auto')}</T>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
             {DELAYS.map((d) => {
               const active = lock.delayMs === d.ms;
@@ -226,7 +217,7 @@ export default function KeamananScreen() {
                   }}
                 >
                   <T v="label" color={active ? colors.primary : colors.muted}>
-                    {d.label}
+                    {t('dly.' + d.ms)}
                   </T>
                 </Pressable>
               );
@@ -236,12 +227,8 @@ export default function KeamananScreen() {
           <Pressable onPress={() => start('disable')} style={rowStyle}>
             {iconBox('lock-open-outline', colors.expense, colors.card)}
             <View style={{ flex: 1 }}>
-              <T v="label" color={colors.expense}>
-                Matikan kunci aplikasi
-              </T>
-              <T v="caption" muted>
-                Perlu memasukkan PIN dulu
-              </T>
+              <T v="label" color={colors.expense}>{t('sec.disable')}</T>
+              <T v="caption" muted>{t('sec.disableD')}</T>
             </View>
           </Pressable>
         </>

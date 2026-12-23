@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { ToastAndroid } from 'react-native';
 import { appAlert } from '../components/AppDialog';
 import { checkUpdate, downloadAndInstall, UpdateInfo } from './updater';
+import { translate } from '../i18n';
 
 type Hooks = {
   onStart?: () => void;
@@ -22,21 +23,21 @@ function rapiin(notes: string): string {
 export function promptUpdate(info: UpdateInfo, hooks: Hooks = {}) {
   const now = Constants.expoConfig?.version ?? '?';
   appAlert(
-    'Ada update baru! 🚀',
-    'Versi ' + info.versionName + ' udah rilis nih (kamu masih di ' + now + ').' +
-      (info.notes ? '\n\n🎉 Yang baru:\n' + rapiin(info.notes) : '') +
-      '\n\nData kamu aman kok, tenang aja 👌',
+    translate('upd.title'),
+    translate('upd.new').replace('{v}', info.versionName).replace('{now}', now) +
+      (info.notes ? '\n\n' + translate('upd.whats') + '\n' + rapiin(info.notes) : '') +
+      '\n\n' + translate('upd.safe'),
     [
-      { text: 'Nanti', style: 'cancel' },
+      { text: translate('upd.later'), style: 'cancel' },
       {
-        text: 'Perbarui',
+        text: translate('upd.do'),
         onPress: async () => {
           hooks.onStart?.();
           try {
             await downloadAndInstall(info, (p) => hooks.onProgress?.(p));
             hooks.onDone?.();
           } catch (e) {
-            hooks.onError?.(e instanceof Error ? e.message : 'kesalahan tidak diketahui');
+            hooks.onError?.(e instanceof Error ? e.message : translate('abt.unknown'));
           }
         },
       },
@@ -51,8 +52,8 @@ export async function autoCheckUpdate() {
     const info = await checkUpdate();
     if (!info) return;
     promptUpdate(info, {
-      onStart: () => ToastAndroid.show('Mengunduh pembaruan...', ToastAndroid.SHORT),
-      onError: (m) => appAlert('Pembaruan gagal', m),
+      onStart: () => ToastAndroid.show(translate('upd.dling'), ToastAndroid.SHORT),
+      onError: (m) => appAlert(translate('upd.failT'), m),
     });
   } catch (e) { console.log('[UPDATE] gagal:', e); }
 }

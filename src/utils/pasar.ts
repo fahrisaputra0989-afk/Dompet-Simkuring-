@@ -1,3 +1,4 @@
+import { translate } from '../i18n';
 import Storage from 'expo-sqlite/kv-store';
 
 export type Cached<T> = { data: T; at: number };
@@ -27,13 +28,13 @@ export function rateDigits(v: number): number {
 
 export function relTime(at: number, now: number = Date.now()): string {
   const s = Math.max(0, Math.floor((now - at) / 1000));
-  if (s < 60) return 'baru saja';
+  if (s < 60) return translate('rel.now');
   const m = Math.floor(s / 60);
-  if (m < 60) return m + ' menit lalu';
+  if (m < 60) return translate('rel.min').replace('{n}', String(m));
   const h = Math.floor(m / 60);
-  if (h < 24) return h + ' jam lalu';
+  if (h < 24) return translate('rel.hour').replace('{n}', String(h));
   const d = Math.floor(h / 24);
-  return d + ' hari lalu';
+  return translate('rel.day').replace('{n}', String(d));
 }
 
 // "1.500,50" / "1500.5" / "1500" -> angka

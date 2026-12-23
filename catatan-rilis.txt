@@ -1,4 +1,3 @@
-Layar app disembunyiin pas keluar ke recent apps, privasi makin aman 🔒 (bisa dimatiin di Keamanan)
-Popup update sekarang muncul setelah PIN kebuka, nggak numpuk lagi 🚀
-Tombol ganti mata uang di saldo lebih rapi dan nggak melar
-Popup update tampil lebih estetik dengan logo dan daftar fitur
+Fitur baru: catatan hutang dan piutang
+Kalkulator dan hutang ada di Beranda
+Tambah bahasa Jawa dan Sunda
